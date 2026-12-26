@@ -61,6 +61,9 @@ export function onSun(f: Frame): () => void {
 /** The target in whole hundredths, for the control itself. */
 export const useSun = () => useSyncExternalStore((f) => (slow.add(f), () => slow.delete(f)), () => shown / 100, () => 0.16);
 
+/** Whether the sun is low enough for a white stone to have gone grey. */
+export const useDusk = () => useSyncExternalStore((f) => (slow.add(f), () => slow.delete(f)), () => shown < 11 || shown > 89, () => false);
+
 /** The sun crosses the page between seven in the morning and seven in the evening. */
 export function sunHour(t: number): string {
   const m = Math.round((7 + t * 12) * 12) * 5;

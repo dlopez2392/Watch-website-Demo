@@ -26,7 +26,7 @@ const file = (id: string, shape: string, i: number) => `/scenes/${id}/${shape}/$
 
 /** The relightable pictures in the order they are met. */
 const PATH: SceneId[] = ['hero', 'floor', 'codice', 'lungarno', 'tirreno', 'doppiofuso', 'finish', 'blue'];
-const touch = () => window.matchMedia('(pointer: coarse)').matches;
+export const touch = () => window.matchMedia('(pointer: coarse)').matches;
 
 /** 0, n-1, then halves, quarters... */
 function order(n: number, first: number): number[] {
@@ -207,18 +207,26 @@ export default function Scene({
     );
     // where the words stand under the picture, the sun leaves before they arrive
     const apart = el.closest('.cut') !== null;
-    const ioMid = new IntersectionObserver(([e]) => !progress && (e.isIntersecting ? setActive(id) : clearActive(id)), { rootMargin: apart ? '-88% 0px -12% 0px' : '-50% 0px -50% 0px' });
+    const byScroll = !progress && touch();
+    const ioMid = new IntersectionObserver((es) => {
+      if (progress) return;
+      if (!es[es.length - 1].isIntersecting) return clearActive(id);
+      setActive(id);
+      if (byScroll && id !== 'hero') passing(); // reached by a jump, there may be no further scroll to set the light
+    }, { rootMargin: apart ? '-88% 0px -12% 0px' : '-50% 0px -50% 0px' });
     const passing = () => {
       if (!isActive(id) || isStill()) return;
       const r = el.getBoundingClientRect();
       const t = Math.min(1, Math.max(0, (window.innerHeight / 2 - r.top) / r.height));
       // every second stone is crossed the other way, so the light runs on from one to the next without a jump
       const back = PATH.indexOf(id) % 2 === 1;
-      scrollSun(0.08 + 0.84 * (back ? 1 - t : t));
+      const u = back ? 1 - t : t;
+      // a picture in the middle of the window stands in the light of eleven o'clock; noon and evening pass quickly
+      scrollSun(u < 0.7 ? 0.08 + (u / 0.7) * 0.34 : 0.42 + ((u - 0.7) / 0.3) * 0.5);
     };
     const online = () => near && load();
     window.addEventListener('online', online);
-    if (!progress && touch()) window.addEventListener('scroll', passing, { passive: true });
+    if (byScroll) window.addEventListener('scroll', passing, { passive: true });
     ioNear.observe(el);
     ioSeen.observe(el);
     ioMid.observe(el);

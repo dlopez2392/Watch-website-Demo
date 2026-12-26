@@ -7,6 +7,8 @@
 }
 .nav[data-away='true']:not(:focus-within) { translate: 0 -100%; }
 .nav[data-on='light'] { color: var(--notte); }
+.nav::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -4rem; pointer-events: none; background: linear-gradient(rgb(16 21 20 / 0.5) 40%, transparent); transition: opacity 0.3s; }
+.nav[data-on='light']::before, .nav[data-away='true']:not(:focus-within)::before { opacity: 0; }
 .nav > * { pointer-events: auto; }
 .nav-home { margin-right: auto; font-weight: 560; letter-spacing: 0.09em; text-transform: uppercase; font-size: 1.05rem; min-height: 44px; display: flex; align-items: center; }
 .nav nav { display: flex; gap: clamp(1.2rem, 2.4vw, 2.4rem); }
@@ -44,7 +46,12 @@
 @media (min-aspect-ratio: 4/5) { .hero { height: min(100svh, 62vw); min-height: 0; } }
 /* a cloud's shadow under the words: the light moves, and they have to be read at every hour of it */
 .hero::after, .watch[data-tone='dark']::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 48rem 44rem at var(--side, 0%) 100%, rgb(16 21 20 / 0.4) 55%, transparent); }
-.hero::before { content: ''; position: absolute; inset: 0 0 auto; height: 9rem; z-index: 1; pointer-events: none; background: linear-gradient(rgb(16 21 20 / 0.36) 45%, transparent); }
+.watch#lungarno::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.4s; background: radial-gradient(ellipse 48rem 44rem at var(--side, 0%) 100%, rgb(16 21 20 / 0.58) 60%, transparent); }
+.watch#lungarno[data-tone='dark']::after { opacity: 1; }
+#lungarno .watch-copy > :not(.watch-do) { transition: color 0.4s; }
+/* water throws the noon sun straight back: a close shade behind the words, and nowhere else */
+#tirreno .watch-copy::before { content: ''; position: absolute; z-index: -1; inset: -5rem -7rem -5rem calc(-1 * var(--edge)); background: radial-gradient(closest-side, rgb(16 21 20 / 0.62) 45%, transparent); }
+#tirreno[data-open='true'] .watch-copy::before { content: none; }
 .watch[data-side='right'] { --side: 100%; }
 .hero-copy { position: absolute; z-index: 2; left: var(--edge); bottom: clamp(6rem, 13vh, 9rem); width: min(27rem, calc(100% - 2 * var(--edge))); pointer-events: none; }
 .hero-copy a { pointer-events: auto; }
@@ -215,7 +222,7 @@ p.atelier-tools { border-radius: 6px; padding: 0.8rem 1.1rem; }
   .watch { min-height: 44rem; }
   .watch-copy { bottom: 6.6rem; width: min(24rem, calc(100% - 2 * var(--edge))); }
   .hero, .watch { --side: 0%; }
-  .hero::after, .watch[data-tone='dark']::after { background: radial-gradient(ellipse 34rem 30rem at 0 100%, rgb(16 21 20 / 0.4) 50%, transparent); }
+  .hero::after, .watch[data-tone='dark']::after { background: radial-gradient(ellipse 34rem 32rem at 0 100%, rgb(16 21 20 / 0.5) 55%, transparent); }
   .watch[data-side] .watch-copy { left: var(--edge); right: auto; }
   .watch[data-side] .watch-more { left: 0; right: 0; width: auto; padding: 5.5rem var(--edge) 1.5rem; overscroll-behavior: contain; }
   .watch[data-side][data-open='true'] .watch-copy { left: 0; right: 0; width: auto; padding: 0 var(--edge); }

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { WATCHES, type WatchId } from '../lib/watches';
-import { setSun } from '../lib/sun';
+import { setSun, useDusk } from '../lib/sun';
 import { SHEET } from './copy';
 import Scene from './Scene';
 
@@ -13,6 +13,7 @@ function Watch({ id, side }: { id: WatchId; side: 'left' | 'right' }) {
   const w = WATCHES.find((x) => x.id === id)!;
   const s = SHEET[id];
   const [open, setOpen] = useState(false);
+  const dusk = useDusk();
   const toggle = useRef<HTMLButtonElement>(null);
   return (
     <article
@@ -21,7 +22,7 @@ function Watch({ id, side }: { id: WatchId; side: 'left' | 'right' }) {
       data-side={side}
       data-stone={id}
       data-open={open}
-      data-tone={id === 'lungarno' ? 'light' : 'dark'}
+      data-tone={id === 'lungarno' && !dusk ? 'light' : 'dark'} // ink on the white marble by day; when it goes grey, so must the ink
       aria-labelledby={`${id}-h`}
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || !open) return;

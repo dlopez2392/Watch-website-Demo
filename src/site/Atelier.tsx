@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { hasWebGL2 } from '../lib/env';
 import { scrollToId } from '../lib/motion';
-import { clearActive, setActive } from '../lib/sun';
+import { clearActive, scrollSun, setActive } from '../lib/sun';
 import { SunRange } from './SunControl';
 import { WATCHES, type WatchId } from '../lib/watches';
 import { CHOICES, ENGRAVING, STRAPS, bill, cleanEngraving, encode, euro, refusedLetters, resolve, switchTo, toSpec, type Choice, type Config } from '../lib/configure';
 import type { Viewer } from '../live/api';
 import { SHEET } from './copy';
+import { touch } from './Scene';
 
 type Tab = 'watch' | 'case' | 'dial' | 'hands' | 'strap' | 'back';
 const TABS: [Tab, string][] = [['watch', 'Watch'], ['case', 'Case'], ['dial', 'Dial'], ['hands', 'Hands'], ['strap', 'Strap'], ['back', 'Engraving']];
@@ -104,8 +105,10 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
     const seen = new IntersectionObserver((es) => viewer.current?.run(es[es.length - 1].isIntersecting));
     const mid = new IntersectionObserver((es) => {
       here.current = es[es.length - 1].isIntersecting;
-      if (here.current && !held.current) setActive('atelier');
-      else clearActive('atelier');
+      if (here.current && !held.current) {
+        setActive('atelier');
+        if (touch()) scrollSun(0.28); // the last picture leaves the sun low; begin here in a good light
+      } else clearActive('atelier');
     }, { rootMargin: '-50% 0px -50% 0px' });
     [near, seen, mid].forEach((o) => o.observe(el));
     return () => {
