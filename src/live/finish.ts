@@ -17,8 +17,14 @@ struct S {
   float f0, ao, soft;        /* soft: how much light creeps round an edge (lume, leather) */
   vec3 glow;
 };
+#ifdef TRACED
+#define PRINT(t, uv, lod) textureLod(t, uv, lod)
+#else
+#define PRINT(t, uv, lod) texture(t, uv, -.75)     /* let the hardware follow the slant, and keep print crisp */
+#endif
 uniform sampler2D uNoise, uStreak, uHide;
 uniform float uK;
+uniform vec2 uStrapW;
 uniform vec3 uInkBase, uInkRing, uInk, uAccent;
 const float R0 = 16.3;
 
@@ -48,7 +54,8 @@ float inkOf(vec3 c, vec3 base, float px, out vec3 ink){
   float ex = length(d - a*x), ey = length(d - b*y);
   ink = ex < ey ? uInk : uAccent;
   x = ex < ey ? x : y;
-  return mix(clamp(x, 0., 1.), st(.2, .7, x), seen(.07, px));
+  x = mix(clamp(x, 0., 1.), st(.2, .7, x), seen(.07, px));
+  return lum(base) > .18 ? mix(x, sqrt(x), .5) : x;         /* a hairline of dark ink on a pale dial holds its own */
 }
 /* cut into the metal and filled: walls lean, the floor is dull */
 void engrave(inout S s, float m, vec2 g, float depth, vec3 fill){
@@ -56,7 +63,7 @@ void engrave(inout S s, float m, vec2 g, float depth, vec3 fill){
   s.base = mix(s.base, fill, m); s.metal *= 1. - m; s.rough = mix(s.rough, .6, m); s.aniso *= 1. - m; s.f0 = mix(s.f0, .012, m);
   s.ao *= 1. - .35*m;
 }
-float inkLum(sampler2D t, vec2 uv, float lod, float lo, float hi){ return 1. - smoothstep(lo, hi, lum(textureLod(t, uv, lod).rgb)); }
+float inkLum(sampler2D t, vec2 uv, float lod, float lo, float hi){ return 1. - smoothstep(lo, hi, lum(PRINT(t, uv, lod).rgb)); }
 
 void f_brush(inout S s, vec3 dpdu, vec2 uv, float px, float f){
   s.T = normalize(cross(s.N, dpdu));
@@ -65,20 +72,20 @@ void f_brush(inout S s, vec3 dpdu, vec2 uv, float px, float f){
   s.rough *= 1. + g.y*.5;
   s.base *= 1. + g.y*.08;
 }
-void f_ring(inout S s, vec3 p, float px, float f){
+void f_ring(inout S s, vec3 p, float px, float f, float amt){
   float r = length(p.xy), a = atan(p.y, p.x)/TAU*32.;
   s.T = vec3(p.xy/max(r, 1e-3), 0.);
   s.T = normalize(s.T - s.N*dot(s.N, s.T) + vec3(0., 0., 1e-4));
   vec4 q = sk(vec2(a, r*f), f, px), w = sk(vec2(a*2., r*f*.31 + 9.), f*.31, px);
-  float h = q.r + w.r*.5;
-  s.N = normalize(s.N + s.T*(q.a + w.a*.3)*.016);
+  float h = (q.r + w.r*.5)*amt;
+  s.N = normalize(s.N + s.T*(q.a + w.a*.3)*.016*amt);
   s.rough *= 1. + h*.5;
   s.base *= 1. + h*.10;
 }
 
 void f_dial(int kind, inout S s, vec3 p, float px, sampler2D art){
   vec2 uv = p.xy/(2.*R0*uK) + .5;
-  vec3 c = texture(art, uv).rgb;
+  vec3 c = PRINT(art, uv, log2(max(px*3072./(2.*R0*uK), 1.)) - 1.).rgb;
   float r = length(p.xy)/uK, a = atan(p.y, p.x);
   vec3 base = kind == 6 || kind == 7 || kind == 9 ? uInkRing : uInkBase;
   vec3 dark;
@@ -106,9 +113,9 @@ void f_dial(int kind, inout S s, vec3 p, float px, sampler2D art){
     float w = (1. - st(1.85, 2.05, rr)*.55)*(1. - st(3.12, 3.24, rr));
     float cut = (fract(t) < .5 ? 1. : -1.)*mix(.17, .23, hash(floor(t)));
     vec4 h = sk(vec2(atan(d.y, d.x)/TAU*32., rr*14.), 14., px);
-    s.N = normalize(s.N + bare*rad*(cut*fine*w + h.a*.03));
-    s.metal = .85*bare; s.rough = mix(.34, .24, fine)*(1. + h.r*.4); s.aniso = bare*mix(.8, .6, fine)*mix(.4, 1., w); s.T = rad;
-    s.base = mix(c*(light > .18 ? 1.12 : 2.2)*(1. + h.r*.15), dark, ink);
+    s.N = normalize(s.N + bare*rad*(cut*fine*w + h.a*.02*st(0., 1.4, rr)));
+    s.metal = .85*bare; s.rough = mix(.34, .24, fine)*(1. + h.r*.3); s.aniso = bare*mix(.8, .6, fine)*mix(.4, 1., w); s.T = rad;
+    s.base = mix(c*(light > .18 ? 1.12 : 2.2)*(1. + h.r*.10*st(0., 1.4, rr)), dark, ink);
   } else if (kind == 8) {                            /* lacquer */
     vec3 ivory = base.b > .6*base.r && light > .18 ? vec3(1.04, .985, .87) : vec3(1.);
     s.base = mix(c*ivory, dark, ink); s.metal = 0.; s.rough = .5; s.f0 = mix(.04, .02, ink);
@@ -129,7 +136,7 @@ void f_dial(int kind, inout S s, vec3 p, float px, sampler2D art){
     s.f0 = .04;
   } else {                                           /* blasted matt */
     vec4 g = nz(p.xy*21., 21., px), h = nz(p.yx*47. + 5., 47., px);
-    s.base = mix(c*clamp(.92 + (g.r + h.r*.6)*1.5, .5, 1.3), dark, ink); s.metal = 0.; s.rough = mix(.58, .5, ink); s.f0 = .024;
+    s.base = mix(c*clamp(.92 + (g.r + h.r*.6)*(light > .18 ? .5 : 1.5), .5, 1.3), dark, ink); s.metal = 0.; s.rough = mix(.58, .5, ink); s.f0 = .024;
     s.N = normalize(s.N + bare*vec3((g.ba + h.ba*.5)*.22, 0.));
   }
   /* the wall round the dial takes a little of the room from its edge */
@@ -138,7 +145,7 @@ void f_dial(int kind, inout S s, vec3 p, float px, sampler2D art){
   if (kind != 8) s.f0 = mix(s.f0, .035, ink);
 }
 
-void f_leather(inout S s, vec2 m, vec4 c, vec3 dpdu, float px, bool strap){
+void f_leather(inout S s, vec2 m, vec4 c, vec3 dpdu, float px){
   vec3 U = normalize(dpdu - s.N*dot(dpdu, s.N)), V = cross(s.N, U);
   float burn = c.y, bend = c.a, raw = 1. - .92*burn;
   float lod = log2(max(px*32., 1e-4));
@@ -189,6 +196,25 @@ void f_thread(inout S s, vec2 m, vec3 dpdu, float px){
   s.N = normalize(s.N + normalize(cross(s.N, dpdu))*cos(lay*PI)*.35*fine + vec3(z.b, z.a, 0.)*.1);
 }
 
+/* the hide's flesh side, and the back of the saddle stitch that holds it: w is half the strap's width at both ends */
+void f_lining(inout S s, vec2 uv, vec4 c, vec3 dpdu, float px, vec3 thread, vec2 w){
+  vec4 f = nz(uv*.25, .25, px), g = nz(uv*5., 5., px);
+  s.base = mix(s.base*(1. + f.r*.5 + g.r*.3), s.base*.22, c.y*.85); s.rough = .64 - .16*c.y; s.f0 = .03;
+  s.N = normalize(s.N + vec3(g.ba, f.a)*.07);
+  float x = abs(uv.y - 60.), t = clamp((uv.x + 6.)/72., 0., 1.), half_ = mix(w.x, w.y, t*t*t*(t*(t*6. - 15.) + 10.)) - 2.4;
+  float on = step(4., uv.x)*step(uv.x, 98.);
+  /* along the sides, and across below the bar: distance along the seam from the middle of a stitch, and beside it */
+  vec2 a = vec2((fract((uv.x - 6.3)/3.1) - .5)*3.1, x - half_), b = vec2((fract((uv.y - 60.)/3.1 + .5) - .5)*3.1, uv.x - 6.3);
+  a.x += step(uv.x, 6.2)*9.; b.x += step(half_ - .1, x)*9.;
+  a = vec2(max(abs(a.x) - .98, 0.), a.y); b = vec2(max(abs(b.x) - .98, 0.), b.y);
+  vec2 q = dot(a, a) < dot(b, b) ? a : b;
+  float d = length(q)/.25, st_ = on*st(1. + px*2., 1. - px*2., d), groove = on*(1. - st(.8, 2.6, d));
+  float ply = .72 + .28*abs(sin((uv.x + uv.y)*5.)), fine = seen(.3, px);
+  s.ao *= 1. - .55*groove*(1. - st_);
+  s.base = mix(s.base*(1. - .4*groove), thread*mix(.85, ply*(1. - .45*d*d), fine), st_);
+  s.rough = mix(s.rough, .72, st_); s.soft = .15;
+}
+
 /* perlage: spots struck row after row, each over the last */
 void f_plate(inout S s, vec3 p, float px){
   const float SR = .56, SP = .68, SQ = .60;
@@ -219,11 +245,11 @@ void f_stripes(inout S s, vec3 p, float px){
   const float W = 2.2, LR = 3.4; const float c = .258819, d = .965926;
   float al = p.x*c + p.y*d, ac = p.y*c - p.x*d;
   float n = ac/W + nz(vec2(al*.5, ac*.05), .5, px).r*.02, k = floor(n), f = n - k - .5;
-  float even = mod(k, 2.), side = 1. - 2.*even, lift = 1. - even, q = f*W;
+  float even = mod(k, 2.), side = 1. - 2.*even, lift = 1. - even, q = f*W, soft_ = st(0., 1., (.5 - abs(f))*W/max(px*1.6, .02));
   float bow = sqrt(LR*LR - q*q), front = al + side*bow, gy = -side*q/bow, ga = inversesqrt(gy*gy + 1.), gc = gy*ga;
   vec4 g = nz(vec2(front*20., ac*.35 + k*5.1), 20., px), e = nz(vec2(front*6., ac*.2 + k*3.3), 6., px);
   float ridge = pow(abs(f)*2., 34.)*.10*seen(.15, px);
-  float lean = side*.085 + f*.05 - f*2.*ridge, mark = g.b*.07 + e.b*.045;
+  float lean = (side*.085 + f*.05)*soft_ - f*2.*ridge, mark = (g.b*.07 + e.b*.045)*soft_;
   float la = mark*ga, lc = lean + mark*gc;
   s.T = vec3(ga*c - gc*d, ga*d + gc*c, 0.);
   s.rough = .225 + lift*.05 + g.r*.10; s.aniso = .78;

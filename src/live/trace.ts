@@ -9,6 +9,7 @@ import { BRDF_GLSL, PICK_GLSL, STONE_GLSL, VIEW_GLSL } from './shade';
  * far with the count in alpha. Lights are sampled at every bounce and weighed against what the surface sampled by itself.
  */
 export const traceFragment = /* glsl */ `
+#define TRACED
 precision highp isampler2D;
 precision highp usampler2D;
 #define BVH_STACK_DEPTH 40
@@ -25,7 +26,7 @@ uniform vec2 uSizePx;
 uniform vec3 uFocus;
 uniform float uLens;
 uniform int uPass;
-uniform vec4 uTable, uGlass, uGlassBack;
+uniform vec4 uGlass, uGlassBack;
 float uCutPx = 1.;
 ${ROOM_GLSL}
 ${FINISH_GLSL}
@@ -159,6 +160,7 @@ vec3 radiance(vec3 o, vec3 d, float px){
   vec3 L = vec3(0.), T = vec3(1.);
   float last = -1.;                      /* chance of the direction we came by; below zero for the eye and for clean mirrors */
   bool eye = true;
+  float dull = 0.;                       /* once light has been scattered, sharp mirrors further on are blunted: no fireflies */
   int bounce = 0;
   for (int step_ = 0; step_ < STEPS; step_++) {
     float t; uvec4 f; vec3 bary, ng;
@@ -172,7 +174,7 @@ vec3 radiance(vec3 o, vec3 d, float px){
     float tp = min(p1, p2);
     if (tp < (hit || ground ? t : INFINITY)) {
       vec3 n = p1 < p2 ? n1 : n2;
-      float c = abs(dot(d, n)), F = min(1., 2.*(.0152 + .9848*pow(1. - c, 5.))), P = clamp(F*2., .08, .9);
+      float c = abs(dot(d, n)), F = min(1., (p1 < p2 ? uGlass.w : uGlassBack.w)*2.*(.0152 + .9848*pow(1. - c, 5.))), P = clamp(F*2., .08, .9);
       if (rnd() < P) { T *= F/P; o += d*tp; d = reflect(d, n); o += d*.004; last = -1.; eye = false; continue; }
       T *= (1. - F)/(1. - P);
     }
@@ -197,7 +199,7 @@ vec3 radiance(vec3 o, vec3 d, float px){
       Stone g = stone(q, foot);
       s.base = g.c*uStoneK.z; s.metal = 0.; s.rough = .8; s.f0 = .02;
       s.N = normalize(vec3(uTable.x*g.n.x - uTable.y*g.n.y, uTable.y*g.n.x + uTable.x*g.n.y, g.n.z));
-      s.coat = .62*g.gloss; s.coatR = mix(.32, .04, g.gloss); s.coatN = s.N;
+      s.coat = .62*g.gloss*mix(.35, 1., uMirror.x); s.coatR = mix(.32, .04, g.gloss); s.coatN = s.N;
       Ng = vec3(0., 0., 1.);
       eye = false;
     } else {
@@ -222,7 +224,7 @@ vec3 radiance(vec3 o, vec3 d, float px){
       } else {
         s.base = m0.rgb; s.metal = m0.w; s.rough = m1.x; s.aniso = m1.y; s.f0 = m1.z; s.coat = m2.x; s.coatR = m2.y; s.N = n; s.coatN = n;
         uCutPx = gKind == ${KIND.back} || gKind == ${KIND.medal} ? uCutAB.y : uCutAB.x;
-        finish(s, p, uv, col, dpdu, foot, vec3(m2.z, 0., 0.));
+        finish(s, p, uv, col, dpdu, foot, pce(id, 4).xyz);
         s.N = normalize(turn_(rot, s.N)); s.coatN = normalize(turn_(rot, s.coatN)); s.T = turn_(rot, s.T);
         if (m2.w > 0. && rnd() < m2.w) s.rough = .30;                          /* the broad lobe under a polish */
         if (dot(turn_(rot, n), Ng) < 0.) { s.N = -s.N; s.coatN = -s.coatN; }
@@ -233,6 +235,7 @@ vec3 radiance(vec3 o, vec3 d, float px){
     /* a leaning normal must not look away from the eye */
     if (dot(s.N, V) < .01) s.N = normalize(s.N + V*(.011 - dot(s.N, V)));
     if (dot(s.coatN, V) < .01) s.coatN = normalize(s.coatN + V*(.011 - dot(s.coatN, V)));
+    s.rough = max(s.rough, dull); s.coatR = max(s.coatR, dull);
     Lobes b = lobes(s, V);
     vec3 at = P + Ng*.004;
     vec3 l = toLight(at);
@@ -251,6 +254,7 @@ vec3 radiance(vec3 o, vec3 d, float px){
     if (!(pdf > 1e-6)) break;
     T *= c/pdf;
     last = pdf;
+    dull = max(dull, pdf < 2. ? .40 : pdf < 40. ? .27 : pdf < 400. ? .13 : 0.);
     o = at; d = w;
     if (++bounce > BOUNCES) break;
     float go = min(max(T.r, max(T.g, T.b)), .97);

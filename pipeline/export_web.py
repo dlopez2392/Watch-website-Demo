@@ -299,7 +299,7 @@ def look():
 
 
 SPAN = 420.0                    # the baked square of floor, mm
-STONE_PX = dict(codice=1536, lungarno=1536, tirreno=2048, doppiofuso=1792)
+STONE_PX = dict(codice=1536, lungarno=1536, tirreno=2048, doppiofuso=2048)
 
 
 def stone(wid):
@@ -321,6 +321,13 @@ def stone(wid):
     c.data.type, c.data.ortho_scale = 'ORTHO', SPAN
     s = bpy.context.scene
     water = [x for x in o.children_recursive]
+    for w in water:                                          # the browser sets its own drops, sharp at any distance
+        if 'bead' in w.data.attributes:
+            import bmesh
+            bm = bmesh.new(); bm.from_mesh(w.data)
+            lay = bm.verts.layers.float['bead']
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v[lay] > .5], context='VERTS')
+            bm.to_mesh(w.data); bm.free()
     stage.world((0, 0, 0), 0)
 
     def shot(tag, space):

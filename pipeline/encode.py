@@ -6,6 +6,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BEST = {'hero': .30, 'floor': .30, 'codice': .30, 'lungarno': .34, 'tirreno': .30, 'doppiofuso': .30, 'calibre': 0, 'finish': .34, 'blue': .34}
+CENTRE = {'codice': .755, 'tirreno': .755, 'lungarno': .235, 'doppiofuso': .237}  # where the watch lies in its picture, for the thumbnail
 Q = {'wide': 52, 'tall': 50}
 
 
@@ -46,7 +47,8 @@ def main():
                 im = flat(src[best])
                 im.save(f'{ROOT}/public/scenes/{name}/still.avif', quality=60)
                 w, h = im.size
-                im.crop(((w - h) // 2, 0, (w + h) // 2, h)).resize((200, 200), Image.LANCZOS).save(f'{ROOT}/public/scenes/{name}/thumb.avif', quality=60)
+                x = round(CENTRE.get(name, .5) * w); r = round(h * .42)
+                im.crop((x - r, h // 2 - r, x + r, h // 2 + r)).resize((200, 200), Image.LANCZOS).save(f'{ROOT}/public/scenes/{name}/thumb.avif', quality=60)
     with ProcessPoolExecutor(4) as ex: total = sum(ex.map(one, jobs))
     json.dump(meta, open(meta_path, 'w'), indent=2)
     print(f'{len(jobs)} frames, {total / 1e6:.1f} MB')

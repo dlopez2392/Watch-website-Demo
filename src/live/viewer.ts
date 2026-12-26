@@ -1,10 +1,11 @@
-import { Color, Group, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix4, Mesh, MirroredRepeatWrapping, NoColorSpace, NoToneMapping, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, ShaderMaterial, Texture, Vector3, Vector4, WebGLRenderer } from 'three';
+import { Color, Group, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix4, Mesh, MirroredRepeatWrapping, NoColorSpace, NoToneMapping, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, ShaderMaterial, Texture, Vector2, Vector3, Vector4, WebGLRenderer } from 'three';
 import { fontsReady, bezelTexture, casebackTexture, dialTexture, engravingTexture, medallionTexture } from '../model/textures';
 import { onStill, isStill } from '../lib/stillness';
 import { onSun, sunValue } from '../lib/sun';
 import type { WatchId, WatchSpec } from '../lib/watches';
 import type { View, Viewer, ViewerEvents } from './api';
-import { Running, Wardrobe, finishOf, load, type Assembly } from './model';
+import { Wardrobe, finishOf } from './materials';
+import { Running, load, type Assembly } from './model';
 import { roomUniforms, setRoom } from './room';
 import { REACH, Shadows, silhouette } from './shadows';
 import { floorFragment, floorVertex } from './shade';
@@ -28,7 +29,7 @@ interface Pose {
   flip: number;
 }
 const POSES: Record<View, Omit<Pose, 'flip'>> = {
-  three: { az: -20, el: 53, fit: 66, dist: 236, x: 0, y: -2 },
+  three: { az: -20, el: 53, fit: 69, dist: 236, x: 0, y: -2 },
   dial: { az: -9, el: 71, fit: 41, dist: 210, x: 0, y: 0 },
   side: { az: -58, el: 17, fit: 60, dist: 230, x: 0, y: 0 },
   strap: { az: -34, el: 47, fit: 150, dist: 420, x: 0, y: 24 },
@@ -36,8 +37,8 @@ const POSES: Record<View, Omit<Pose, 'flip'>> = {
 };
 /** What the eye may do by hand. */
 const EL: [number, number] = [6 * RAD, 88 * RAD];
-/** tooth of the grain, polish, brightness, depth of the tool marks */
-const STONE: Record<WatchId, [number, number, number, number]> = { codice: [0.14, 0, 0.7, 2.2], lungarno: [0.05, 0.35, 0.86, 1], tirreno: [0.09, 0, 1, 1], doppiofuso: [0.05, 1, 0.88, 1] };
+/** tooth of the grain, polish (below zero: wet, with drops), brightness, depth of the tool marks */
+const STONE: Record<WatchId, [number, number, number, number]> = { codice: [0.14, 0, 0.7, 2.2], lungarno: [0.05, 0.35, 0.86, 1], tirreno: [0.09, -1, 1, 1], doppiofuso: [0.05, 1, 0.88, 1] };
 
 interface Stage {
   spec: WatchSpec;
@@ -133,6 +134,7 @@ class Live implements Viewer {
       uLook: { value: null },
       uExposure: { value: 1 },
       uK: { value: 1 },
+      uStrapW: { value: new Vector2(10, 8) },
       uInkBase: { value: new Vector3() },
       uInkRing: { value: new Vector3() },
       uInk: { value: new Vector3() },
@@ -174,8 +176,11 @@ class Live implements Viewer {
 
     const ro = new ResizeObserver(() => this.size());
     ro.observe(canvas);
+    const io = new IntersectionObserver((es) => this.glimpse(es[es.length - 1].isIntersecting));
+    io.observe(canvas);
     this.off.push(
       () => ro.disconnect(),
+      () => io.disconnect(),
       onSun(() => this.touch('sun')),
       onStill(() => this.touch('frame')),
     );
@@ -360,7 +365,7 @@ class Live implements Viewer {
   private clothe(p: Assembly['pieces'][number], spec: WatchSpec) {
     const f = finishOf(p.name, p.part, spec);
     const slot = f.kind in this.cuts ? f.kind : '';
-    p.mesh.material = this.wardrobe.get(f, slot ? this.cuts[slot] : null, slot ? this.cutPx[slot] : 1, f.kind === 'bridge' && p.part === 'bridges' ? 1 : 0);
+    p.mesh.material = this.wardrobe.get(f, slot ? this.cuts[slot] : null, slot ? this.cutPx[slot] : 1);
     p.mesh.visible = f.kind !== 'glass';
     p.mesh.renderOrder = f.kind === 'glassEdge' ? 10 : 0;
     const casts = f.kind !== 'glass' && f.kind !== 'glassEdge';
@@ -380,11 +385,13 @@ class Live implements Viewer {
     lin(u.uInk.value, spec.dial.ink);
     lin(u.uAccent.value, spec.dial.accent);
     u.uK.value = a.k;
+    u.uStrapW.value.set(spec.lugWidth / 2 - 0.2, spec.lugWidth / 2 - 2);
     u.uStone.value = stage.stone;
     u.uStoneN.value = stage.stoneN;
     u.uStoneK.value.set(...STONE[spec.id]);
     u.uWell.value.set(0.4 * a.k, 16.4 * a.k, a.high - 0.8, 1);
-    // the panes, measured from their own meshes: height at the middle, radius, and how much they swell
+    // the panes, measured from their own meshes: height at the middle, radius, how much they swell, and what the coating leaves of
+    // the reflection
     const pane = (part: string, up: number) => {
       let zc = -1e9;
       let r = 0;
@@ -399,7 +406,7 @@ class Live implements Viewer {
           if (g.normal.getZ(i) * up > 0.5 && z > zc - 1.3 && q > r) [r, ze] = [q, z];
         }
       }
-      return ps.length && r ? ([zc * up, r, (2 * (zc - ze)) / (r * r), 1] as const) : ([0, 0, 0, 0] as const);
+      return ps.length && r ? ([zc * up, r, (2 * (zc - ze)) / (r * r), 0.5] as const) : ([0, 0, 0, 0] as const);
     };
     u.uGlass.value.set(...pane('crystal', 1));
     u.uGlassBack.value.set(...pane('caseback', -1));
@@ -506,12 +513,20 @@ class Live implements Viewer {
     const w = this.canvas.clientWidth;
     const h = this.canvas.clientHeight;
     if (!w || !h || this.dead) return;
-    this.gl.setPixelRatio(this.ratio);
+    this.sharp(this.ratio);
     this.gl.setSize(w, h, false);
     if (this.photo || this.photoJob) this.release();
     this.dirty.frame = true;
     // a cleared canvas must be filled again before it is shown
     if (this.stage && !this.lost && this.on) this.tick(performance.now());
+  }
+
+  private dots = 0;
+  /** Pixels drawn per CSS pixel. */
+  private sharp(r: number) {
+    if (Math.abs(r - this.dots) < 0.05) return;
+    this.dots = r;
+    this.gl.setPixelRatio(r);
   }
 
   /** One step of the springs that carry eye and watch to where they were asked to go. True while anything still moves. */
@@ -596,7 +611,10 @@ class Live implements Viewer {
   private light(full: boolean) {
     const s = this.stage!;
     const u = this.u;
-    setRoom(u, s.spec.id, sunValue());
+    // turned over, the watch is held a little towards the light: polished bridges want a higher sun than a dial does
+    const off = sunValue() - 0.5;
+    const near = Math.sign(off) * (Math.abs(off) <= 0.2 ? Math.abs(off) : 0.2 + (Math.abs(off) - 0.2) * 0.25);
+    setRoom(u, s.spec.id, 0.5 + off + (near - off) * Math.min(1, Math.max(0, this.now.flip)));
     // rough sums of what the table and the dial throw back, for whatever looks at them
     const e = this.level;
     const zp = u.uCardP.value[0];
@@ -604,7 +622,7 @@ class Live implements Viewer {
     e.set(0, 0, 0).addScaledVector(u.uLampE.value, u.uLampD.value.z / Math.PI).addScaledVector(u.uCardL.value[0], sky).addScaledVector(u.uCardL.value[1], 0.045).add(u.uFill.value);
     u.uBounce.value.set(e.x * s.mean.r, e.y * s.mean.g, e.z * s.mean.b);
     const gold = s.spec.caseMetal === 'gold';
-    u.uWall.value.copy(e).multiplyScalar(0.62).multiply(gold ? this.tint.set(1, 0.72, 0.36) : this.tint.set(0.72, 0.72, 0.74));
+    u.uWall.value.copy(e).multiplyScalar(0.62).multiply(gold ? this.tint.set(1, 0.75, 0.42) : this.tint.set(0.72, 0.72, 0.74));
     this.toTable.copy(this.table.matrixWorld).invert().multiply(this.holder.matrixWorld);
     if (this.dirty.watch || this.moved) this.shadows.room(this.gl, this.toTable, full ? 48 : 10);
     const few = this.weak ? 5 : 8;
@@ -647,6 +665,19 @@ class Live implements Viewer {
     this.raf = this.timer = 0;
   }
   run(on: boolean) {
+    this.asked = on;
+    this.gate();
+  }
+  /** Nobody looks at a canvas that is off the screen, whatever the page asks for. */
+  private glimpse(on: boolean) {
+    this.inView = on;
+    this.gate();
+  }
+  private asked = true;
+  private inView = true;
+  private gate() {
+    const on = this.asked && this.inView;
+    if (on === this.on) return;
     this.on = on;
     if (on) this.touch('frame');
     else this.stop();
@@ -661,7 +692,7 @@ class Live implements Viewer {
     const dt = Math.min(0.05, Math.max(0.001, gap));
     this.last = t;
     const live = !isStill();
-    if (live) this.clock += Math.min(gap, 0.4);
+    if (live) this.clock += Math.min(Math.max(gap, 0), 1.1);
     const az = this.now.az;
     const moving = this.step(dt);
     const turned = az !== this.now.az || this.flipWas !== this.now.flip;
@@ -679,18 +710,21 @@ class Live implements Viewer {
       this.settled = true;
     } else this.shine();
     this.dirty = { frame: false, sun: false, watch: false };
+    // at rest an ordinary screen gets four dots to the pixel; the balance, which never rests, does not
+    const running = live && this.now.flip > 0.5 && !!this.calibre?.a.root.visible;
+    this.sharp(!busy && !running && !this.weak && this.ratio < 1.5 ? Math.min(2, this.ratio * 2) : this.ratio);
     this.gl.setRenderTarget(null);
     this.gl.render(this.scene, this.camera);
     this.adapt(moving, gap);
 
-    if (moving || !this.settled) this.wake();
+    if (moving || !this.settled || busy) this.wake();
     else {
       this.last = 0;
       this.speed = 4.6;
       const s = this.stage.spec;
       const back = this.now.flip > 0.5;
       // at rest: the balance swings at the back; in front the seconds hand steps with every beat; two hands alone need nobody
-      const next = !live ? 0 : back ? (this.calibre?.a.root.visible ? 33 : 0) : s.seconds === 'none' ? 0 : s.id === 'tirreno' ? 125 : 1000 / 6;
+      const next = !live ? 0 : this.weak ? 1000 : back ? (this.calibre?.a.root.visible ? 33 : 0) : s.seconds === 'none' ? 0 : s.id === 'tirreno' ? 125 : 1000 / 6;
       if (next && this.on) {
         const t0 = t;
         this.timer = window.setTimeout(() => {
@@ -708,9 +742,6 @@ class Live implements Viewer {
     if (this.slow > 14 && this.ratio > 0.8) {
       this.slow = 0;
       this.ratio = Math.max(0.8, this.ratio * 0.8);
-      this.gl.setPixelRatio(this.ratio);
-      this.gl.setSize(this.canvas.clientWidth, this.canvas.clientHeight, false);
-      this.gl.render(this.scene, this.camera);
     }
   }
 

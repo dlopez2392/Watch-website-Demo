@@ -31,7 +31,7 @@ There are no photographs and no generated images. The watches exist once, as Ble
 | Watches on stone | Path-traced in Cycles at many hours of the day. The browser holds the frames and blends the two nearest the sun's position on a canvas (`src/site/Scene.tsx`). |
 | The movement coming apart | 64 path-traced frames, scrubbed by the scroll. Label positions are projected from the same scene (`pipeline/anchors.py`). |
 | The configurator | The same models at web detail, live in Three.js (`src/live/`). Dials, bezels and engraving are drawn as text and vector on a canvas, so any option is sharp. |
-| Take the photograph | The configured watch is path-traced in the browser with `three-gpu-pathtracer`. |
+| Take the photograph | The configured watch is path-traced in the browser by a small tracer written for this site (`src/live/trace.ts`). |
 | The running drawings | SVG from the calibre's own numbers (`src/lib/calibre.ts`), turning at the true ratios. |
 
 One number, the sun's position, drives all of it (`src/lib/sun.ts`).
@@ -63,6 +63,8 @@ BL=/path/to/venv/bin/python npm run render
 ```bash
 /path/to/venv/bin/python pipeline/encode.py
 ```
+
+The live models are exported with `pipeline/export_web.py` and packed with `npm run models`.
 
 ## Care taken
 

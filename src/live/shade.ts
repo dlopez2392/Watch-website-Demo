@@ -31,8 +31,9 @@ vec3 view_(vec3 c, vec2 at){
 `;
 
 const LIVE_GLSL = /* glsl */ `
-varying vec3 vP, vN, vW;
-varying vec4 vC;
+varying vec3 vP, vW;
+centroid varying vec3 vN;             /* bevels are often thinner than a pixel: never read a normal from beyond their edge */
+centroid varying vec4 vC;
 varying vec2 vU;
 uniform mat4 uWatchInv, uShadowM;
 uniform mat4 modelMatrix;
@@ -152,6 +153,8 @@ vec3 shade(S s, vec3 P, vec3 V, vec3 ng){
     rad = mix(rad, look(P, normalize(mix(d, N, .06)), .22), HAZE);
     #endif
   }
+  /* the long tail of the lobe: what keeps brushed steel alive when the window stands outside its highlight */
+  if (al.x > .03) rad = mix(rad, look(P, normalize(mix(reflect(-V, N), N, min(al.x*1.5, .5))), min(5.*sqrt(al.x*al.y), .9)), .2);
   vec3 near_ = uBounce*.35 + uFill*.4;                 /* what a crevice mirrors: mostly its own metal */
   vec3 c = spec*mix(near_*s.base, rad, occ);
   /* the sun itself */
@@ -179,8 +182,9 @@ vec3 shade(S s, vec3 P, vec3 V, vec3 ng){
 
 const V = /* glsl */ `
 attribute vec4 aux;
-varying vec3 vP, vN, vW;
-varying vec4 vC;
+varying vec3 vP, vW;
+centroid varying vec3 vN;
+centroid varying vec4 vC;
 varying vec2 vU;
 void main(){
   vP = position; vN = normal; vC = aux; vU = uv;
@@ -200,7 +204,7 @@ void finish(inout S s, vec3 p, vec2 uv, vec4 c, vec3 dpdu, float px, vec3 extra)
 ` +
   branch('polish', 'vec4 w = nz(p.xy*1.7 + p.z*1.3, 1.7, px); s.N = normalize(s.N + vec3(w.ba*.006, 0.)); s.T = vec3(1., 0., 0.);') +
   branch('brush', 'f_brush(s, dpdu, uv, px, 26.);') +
-  branch('ring', 'f_ring(s, p, px, 26.);') +
+  branch('ring', 'f_ring(s, p, px, 26., 1.);') +
   branch('satin', 'vec4 w = nz(p.xy*18. + p.z*13., 18., px); s.N = normalize(s.N + vec3(w.ba, w.a)*.07); s.rough *= 1. + w.r*.3;') +
   branch('dial', 'f_dial(5, s, p, px, uArt);') +
   branch('dialRing', 'f_dial(6, s, p, px, uArt);') +
@@ -209,27 +213,27 @@ void finish(inout S s, vec3 p, vec2 uv, vec4 c, vec3 dpdu, float px, vec3 extra)
   branch('sunray', 'f_dial(9, s, p, px, uArt);') +
   branch('grained', 'f_dial(10, s, p, px, uArt);') +
   branch('lume', 'vec4 w = nz(p.xy*9., 9., px), g = nz(p.xy*44., 44., px); s.base *= 1. + w.r*.10; s.N = normalize(s.N + vec3(w.ba*.02 + g.ba*.05, 0.)); s.soft = .45;') +
-  branch('leather', 'f_leather(s, uv, c, dpdu, px, true);') +
+  branch('leather', 'f_leather(s, uv, c, dpdu, px);') +
   branch('cloth', 'f_cloth(s, uv, c, dpdu, px);') +
   branch('edge', 'vec4 f = nz(uv*vec2(1.5, 6.), 6., px), w = nz(uv*.45, .45, px); s.base *= 1. + f.r*.5 + w.r*.35; s.rough = .50 + w.r*.25; s.f0 = .035; s.coat = .05; s.coatR = .3; s.coatN = s.N; s.N = normalize(s.N + vec3(f.ba, w.b)*.05);') +
-  branch('lining', 'vec4 f = nz(uv*.25, .25, px), g = nz(uv*5., 5., px); s.base = mix(s.base*(1. + f.r*.5 + g.r*.3), s.base*.22, c.y*.85); s.rough = .64 - .16*c.y; s.f0 = .03; s.N = normalize(s.N + vec3(g.ba, f.a)*.07);') +
-  branch('thread', 'f_thread(s, uv, dpdu, px);') +
+  branch('lining', 'f_lining(s, uv, c, dpdu, px, extra, uStrapW);') +
+    branch('thread', 'f_thread(s, uv, dpdu, px);') +
   branch('plate', 'if (abs(s.N.z) > .6) f_plate(s, p, px); else s.T = vec3(0., 0., 1.);') +
   branch(
     'bridge',
     `f_stripes(s, p, px);
     vec2 q = vec2(.5 - p.x/32.6, p.y/32.6 + .5);
-    float l = log2(max(px*uCutPx/32.6, 1.)), e = max(.035, px*.6)/32.6, m = textureLod(uCut, q, l).a;
-    vec2 g = vec2(textureLod(uCut, q - vec2(e, 0.), l).a - textureLod(uCut, q + vec2(e, 0.), l).a, textureLod(uCut, q + vec2(0., e), l).a - textureLod(uCut, q - vec2(0., e), l).a);
+    float l = log2(max(px*uCutPx/32.6, 1.)), e = max(.035, px*.6)/32.6, m = PRINT(uCut, q, l).a;
+    vec2 g = vec2(PRINT(uCut, q - vec2(e, 0.), l).a - PRINT(uCut, q + vec2(e, 0.), l).a, PRINT(uCut, q + vec2(0., e), l).a - PRINT(uCut, q - vec2(0., e), l).a);
     engrave(s, m*extra.x, g*extra.x*seen(.10, px), .5, vec3(.006, .010, .035));`,
   ) +
   branch('turned', 'f_turned(s, p, px, false);') +
   branch('sunSteel', 'f_turned(s, p, px, true);') +
   branch('ruby', 's.glow = vec3(0.);') +
-  branch('ceramic', 'vec3 a = texture(uCut, p.xy/(2.*19.2*uK) + .5).rgb; float m = st(.10, .45, lum(a)); s.base = mix(a, a, m); s.rough = mix(.12, .45, m); s.f0 = .04; s.coat = .6*(1. - m); s.coatR = .04; s.coatN = s.N;') +
+  branch('ceramic', 'vec3 a = PRINT(uCut, p.xy/(2.*19.2*uK) + .5, log2(max(px*uCutPx/(38.4*uK), 1.)) - .7).rgb; float m = st(.10, .45, lum(a)); s.base = mix(a, a, m); s.rough = mix(.12, .45, m); s.f0 = .04; s.coat = .6*(1. - m); s.coatR = .04; s.coatN = s.N;') +
   branch(
     'gmt',
-    `f_ring(s, p, px, 26.);
+    `f_ring(s, p, px, 26., 1.);
     vec2 q = p.xy/(2.*19.02*uK) + .5; float l = log2(max(px*uCutPx/(38.04*uK), 1.)) - .5, e = max(.045, px*.7)/(38.04*uK);
     float m = inkLum(uCut, q, l, .10, .32);
     vec2 g = vec2(inkLum(uCut, q + vec2(e, 0.), l + .5, .10, .32) - inkLum(uCut, q - vec2(e, 0.), l + .5, .10, .32), inkLum(uCut, q + vec2(0., e), l + .5, .10, .32) - inkLum(uCut, q - vec2(0., e), l + .5, .10, .32));
@@ -237,7 +241,7 @@ void finish(inout S s, vec3 p, vec2 uv, vec4 c, vec3 dpdu, float px, vec3 extra)
   ) +
   branch(
     'back',
-    `f_ring(s, p, px, 26.);
+    `f_ring(s, p, px, 26., 1.);
     float r = length(p.xy)/uK, u = fract(atan(p.y, p.x)/TAU - .25), v = (r - 14.6)/2.8, L = TAU*r*uK;
     float l = log2(max(px*uCutPx/100., 1.)) - .5, e = max(.05, px*.7);
     float m = inkLum(uCut, vec2(u, v), l, .06, .50)*step(.03, v)*step(v, .97);
@@ -247,11 +251,11 @@ void finish(inout S s, vec3 p, vec2 uv, vec4 c, vec3 dpdu, float px, vec3 extra)
   ) +
   branch(
     'medal',
-    `f_brush(s, vec3(1., 0., 0.), p.xy, px, 26.);
+    `f_ring(s, p, px, 26., .4*st(0., 6., length(p.xy)));
     vec2 q = vec2(-p.x, p.y)/(2.*14.6*uK) + .5; float l = log2(max(px*uCutPx/(29.2*uK), 1.)) - .5, e = max(.05, px*.7)/(29.2*uK);
-    float m = st(.1, .7, textureLod(uCut, q, l).a);
-    vec2 g = vec2(textureLod(uCut, q - vec2(e, 0.), l).a - textureLod(uCut, q + vec2(e, 0.), l).a, textureLod(uCut, q + vec2(0., e), l).a - textureLod(uCut, q - vec2(0., e), l).a);
-    if (abs(s.N.z) > .5) { vec3 n0 = s.N; engrave(s, m, g*seen(.12, px), .9, s.base*.16); s.metal = 1. - m*.25; }`,
+    float m = st(.1, .7, PRINT(uCut, q, l).a);
+    vec2 g = vec2(PRINT(uCut, q - vec2(e, 0.), l).a - PRINT(uCut, q + vec2(e, 0.), l).a, PRINT(uCut, q + vec2(0., e), l).a - PRINT(uCut, q - vec2(0., e), l).a);
+    if (abs(s.N.z) > .5) { vec3 n0 = s.N; engrave(s, m, g*seen(.12, px), .9, vec3(.045, .045, .05)); s.metal = 1.; }`,
   ) +
   branch('plain', 'vec4 w = nz(p.xy*7. + p.z*3., 7., px); s.rough *= 1. + w.r*.2;') +
   branch('coil', 's.T = vec3(0., 0., 1.);') +
@@ -264,7 +268,8 @@ uniform sampler2D uArt, uCut;
 uniform vec3 uBase;
 uniform vec4 uSurf;      /* metal, roughness, anisotropy, F0 */
 uniform vec2 uCoat;
-uniform float uCutPx, uLetter;
+uniform float uCutPx;
+uniform vec3 uMore;     /* the thread of a lining; whether a bridge carries the lettering */
 ${ROOM_GLSL}
 ${FINISH_GLSL}
 ${BRDF_GLSL}
@@ -299,7 +304,7 @@ void main(){
     S s;
     s.base = uBase; s.metal = uSurf.x; s.rough = uSurf.y; s.aniso = uSurf.z; s.f0 = uSurf.w;
     s.N = n; s.T = vec3(1., 0., 0.); s.coat = uCoat.x; s.coatR = uCoat.y; s.coatN = n; s.ao = vC.x; s.soft = 0.; s.glow = vec3(0.);
-    finish(s, vP, vU, vC, dpdu, px, vec3(uLetter, 0., 0.));
+    finish(s, vP, vU, vC, dpdu, px, uMore);
     s.N = normalize(M*s.N); s.coatN = normalize(M*s.coatN); s.T = normalize(M*s.T);
     vec3 ng = normalize(M*n);
     if (dot(ng, V) < -.05 && !gl_FrontFacing) { s.N = -s.N; s.coatN = -s.coatN; ng = -ng; }
@@ -310,9 +315,6 @@ void main(){
       vec3 back = look(vW, reflect(t, s.N), .25)*.5 + uBounce*.4 + uCardL[0]*cardE(0, vW, s.N)*.6;
       s.glow = back*mix(vec3(.62, .012, .05), vec3(.95, .16, .24), pow(1. - nv, 2.))*mix(.35, 1., s.ao);
       s.base = vec3(.10, .002, .008);
-    #endif
-    #ifdef WELL
-      s.ao *= WELL_AO;
     #endif
     vec3 c = shade(s, vW, V, ng);
     gPatch = 1.;
@@ -330,7 +332,34 @@ export const floorVertex = /* glsl */ `varying vec3 vW; void main(){ vec4 w = mo
 export const STONE_GLSL = /* glsl */ `
 uniform sampler2D uStone, uStoneN;
 uniform vec4 uStoneK;    /* kind of stone: tooth of the grain, polish, brightness, depth of the tool marks */
+uniform vec4 uTable;
 struct Stone { vec3 c; vec3 n; float gloss; };
+/* Drops standing on the slate, at most one to a cell. Each is a cap of water: it shows the stone below shrunk and shifted, keeps
+   dark towards the sun and gathers its light on the far side. */
+void drops(inout Stone s, vec2 q, float cell, vec2 size, float chance, float o, float px){
+  if (size.y < px*.6) return;
+  vec2 id = floor(q/cell);
+  vec4 h = vec4(hash2(id + o), hash2(id*1.7 + o + 3.1), hash2(id*2.3 + o + 7.7), hash2(id*3.1 + o + 11.3));
+  if (h.x > chance) return;
+  float r = mix(size.x, size.y, h.y*h.y), show = smoothstep(px*1.3, px*3.2, r);
+  if (show <= 0.) return;
+  vec2 c = (id + .5 + (h.zw - .5)*(1. - 2.4*r/cell))*cell, d = q - c;
+  if (min(length(c) - 25., max(abs(c.x) - 13., abs(c.y + 14.) - 122.)) < r + 1.) return;
+  if (textureLod(uStoneN, c/420. + .5, 0.).b > .8) return;
+  float a = atan(d.y, d.x), e = r*(1. + .10*sin(2.*a + h.z*TAU) + .06*sin(3.*a + h.w*TAU)), l = length(d), t = l/e;
+  vec2 sun = vec2(uTable.x*uLampD.x + uTable.y*uLampD.y, uTable.x*uLampD.y - uTable.y*uLampD.x), u = d/max(l, 1e-4);
+  sun *= inversesqrt(max(dot(sun, sun), 1e-4));
+  float away = -dot(u, sun), in_ = smoothstep(px*.7, -px*.7, l - e)*show;
+  s.c *= 1. - .35*show*(1. - in_)*smoothstep(1.6, 1., t)*smoothstep(-.2, 1., away);
+  if (in_ > 0.) {
+    vec3 k = textureLod(uStone, (q - d*.42)/420. + .5, 0.).rgb;
+    float rim = smoothstep(.45, .92, t)*smoothstep(1.02, .94, t);
+    k *= .74 + 1.5*rim*smoothstep(.2, 1., away) - .34*smoothstep(.1, 1., -away)*t*t;
+    s.c = mix(s.c, k, in_); s.gloss = mix(s.gloss, 1., in_);
+    float tilt = .58*mix(t, t*t, .35);                            /* gravity flattens the top */
+    s.n = normalize(mix(s.n, vec3(u*tilt, sqrt(1. - tilt*tilt)), in_));
+  }
+}
 /* q: millimetres on the table */
 Stone stone(vec2 q, float px){
   vec2 uv = q/420. + .5;
@@ -340,14 +369,20 @@ Stone stone(vec2 q, float px){
   vec4 a = nz(q*7.9, 7.9, px), b = nz(q*3.1 + 31., 3.1, px);
   s.c *= 1. + uStoneK.x*(a.r*3. + b.r*1.2);
   s.gloss = max(m.b, uStoneK.y);
-  vec2 g = (m.rg - .501)*2.*mix(uStoneK.w, .5, m.b) + (a.ba*.8 + b.ba*.3)*uStoneK.x*(1. - m.b);
+  if (uStoneK.y > .9) {              /* the veins of the serpentine, cut again where the picture has run out of pixels */
+    float t = (lum(s.c) - .06)/.42, k = clamp(px*2.6, .06, .5);
+    s.c = mix(s.c, mix(s.c*vec3(.62, .72, .66), vec3(.60, .64, .58), smoothstep(.36 - k, .36 + k, t)), smoothstep(.12, .34, t));
+  }
+  vec2 g = (m.rg - .501)*2.*mix(uStoneK.w, .38, m.b) + (a.ba*.8 + b.ba*.3)*uStoneK.x*(1. - m.b);
   s.n = normalize(vec3(g, 1.));
+  if (uStoneK.y < 0.) {
+    drops(s, q, 5.3, vec2(.10, .55), .42, 1., px); drops(s, q, 13., vec2(.35, 1.4), .45, 5., px); drops(s, q, 27., vec2(1., 3.7), .6, 9., px);
+  }
   return s;
 }
 `;
 export const floorFragment = /* glsl */ `
 varying vec3 vW;
-uniform vec4 uTable;
 uniform mat4 uWatchInv;
 uniform sampler2D uFloorShade, uFloorAO;
 ${ROOM_GLSL}
@@ -368,12 +403,18 @@ void main(){
   sh *= in_;
   vec3 e = uLampE/PI*max(dot(N, uLampD), 0.)*(1. - sh.r) + uCardL[0]*cardE(0, vW, N)*(1. - sh.g) + (uCardL[1]*cardE(1, vW, N) + uFill)*(1. - sh.b);
   vec3 c = s.c*uStoneK.z*e;
+  {
+    float nv = max(dot(N, V), .02);
+    vec2 g = dfg(.62, nv);
+    vec3 d = normalize(mix(reflect(-V, N), N, .25));
+    c += (1. - s.gloss)*(.03*g.x + g.y*.8)*(uFill*(1. - sh.b) + uMirror.x*uCardL[0]*card(0, vW, d, .45)*(1. - sh.g) + uCardL[1]*card(1, vW, d, .45)*(1. - sh.b));
+  }
   if (s.gloss > .01) {
     float nv = max(dot(N, V), .02), f = .62*s.gloss*(.04 + .96*pow(1. - nv, 5.)), a = mix(.10, .0016, s.gloss);
     vec3 d = reflect(-V, N), h = normalize(V + uLampD);
     float hn = max(dot(N, h), 0.), k = hn*hn*((a + .005)*(a + .005) - 1.) + 1.;
-    vec3 r = uFill*(1. - sh.b) + uCardL[0]*card(0, vW, d, a*1.4)*(1. - sh.g) + uCardL[1]*card(1, vW, d, a*1.4)*(1. - .7*sh.b);
-    c = c*(1. - f) + f*(r + uLampE*(1. - sh.r)*max(dot(N, uLampD), 0.)*(a + .005)*(a + .005)/(PI*k*k)*.25/nv);
+    vec3 r = c*smoothstep(.05, -.15, d.z) + uFill*(1. - sh.b) + uMirror.x*uCardL[0]*card(0, vW, d, a*1.4)*(1. - sh.g) + uCardL[1]*card(1, vW, d, a*1.4)*(1. - .7*sh.b);
+    c = c*(1. - f) + f*(r + uMirror.y*uLampE*(1. - sh.r)*max(dot(N, uLampD), 0.)*(a + .005)*(a + .005)/(PI*k*k)*.25/nv);
   }
   float far = length(vW.xy);
   c = mix(c, uFill*.35, smoothstep(170., 620., far));
@@ -382,7 +423,6 @@ void main(){
 /** The same stone seen by the metal above it: light leaving each point of the table, kept small and blurred by its mip chain. */
 export const floorLitFragment = /* glsl */ `
 varying vec2 vUv;
-uniform vec4 uTable;
 uniform sampler2D uFloorShade, uFloorAO;
 ${ROOM_GLSL}
 ${FINISH_GLSL}

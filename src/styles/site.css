@@ -117,10 +117,11 @@
 .atelier-stage canvas { opacity: 0; cursor: grab; touch-action: pan-y; outline-offset: -8px; transition: opacity 0.6s; }
 .atelier-stage canvas:active { cursor: grabbing; }
 .atelier-stage[data-ready='true'] canvas { opacity: 1; }
-.atelier h2 { position: absolute; left: var(--edge); top: 5.4rem; font-size: clamp(2.8rem, 5vw, 5.4rem); pointer-events: none; }
-.atelier-tools { position: absolute; left: var(--edge); bottom: 1.6rem; display: flex; align-items: center; gap: 1.6rem; max-width: 24rem; }
+.atelier h2 { font-size: clamp(2.4rem, 3.4vw, 3.6rem); margin-bottom: clamp(0.8rem, 2.4vh, 1.8rem); }
+.atelier-tools { position: absolute; left: var(--edge); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 1.2rem; max-width: 24rem; min-height: 48px; padding: 0 1.1rem; border-radius: 40px; background: rgb(16 21 20 / 0.5); backdrop-filter: blur(10px); }
+p.atelier-tools { border-radius: 6px; padding: 0.8rem 1.1rem; }
 .panel { position: absolute; right: 0; top: 0; bottom: 0; width: 34%; min-width: 25rem; display: flex; flex-direction: column; padding: 5.4rem var(--edge) 1.6rem 2.2rem; background: rgb(16 21 20 / 0.74); backdrop-filter: blur(24px); }
-.tabs { display: flex; flex-wrap: wrap; gap: 0 1.3rem; }
+.tabs { display: flex; justify-content: space-between; gap: 0 0.8rem; }
 .tabs button { min-height: 44px; color: var(--ink-2); font-weight: 520; border-bottom: 2px solid transparent; }
 .tabs button:hover { color: var(--ink); }
 .tabs button[aria-selected='true'] { color: var(--ink); border-color: var(--act); }
@@ -193,7 +194,7 @@
   .atelier { height: 100svh; min-height: 40rem; }
   .atelier h2 { display: none; }
   .sun[data-scene='atelier'] { left: 50%; bottom: calc(46svh + 10px); }
-  .atelier-tools { top: 4.2rem; bottom: auto; right: var(--edge); left: var(--edge); justify-content: flex-start; }
+  .atelier-tools { top: 4.4rem; bottom: auto; }
   .panel { top: auto; left: 0; width: auto; min-width: 0; height: 46%; padding: 0.4rem var(--edge) max(0.8rem, env(safe-area-inset-bottom)); }
   .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 1.4rem; margin-inline: calc(var(--edge) * -1); padding-inline: var(--edge); scrollbar-width: none; flex: none; }
   .tabs button { white-space: nowrap; }

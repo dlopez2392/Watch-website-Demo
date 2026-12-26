@@ -17,13 +17,15 @@ interface RigSpec {
   fill: number;
   fillC: [number, number, number];
   card: number;
+  /** how much of the sky patch, and of the sun's own disc, polished stone may show: marble would wash out */
+  mirror: [number, number];
 }
-const base: RigSpec = { low: 7, high: 62, sun: 5, sky: 1, warm: [1, 0.68, 0.4], noon: [1, 0.93, 0.84], fill: 0.1, fillC: [0.42, 0.52, 0.66], card: 0.5 };
+const base: RigSpec = { low: 7, high: 62, sun: 5, sky: 0.62, warm: [1, 0.68, 0.4], noon: [1, 0.93, 0.84], fill: 0.1, fillC: [0.42, 0.52, 0.66], card: 0.5, mirror: [1, 1] };
 const RIGS: Record<WatchId, RigSpec> = {
-  codice: { ...base, low: 9, high: 60 },
-  lungarno: { ...base, low: 12, high: 66, warm: [1, 0.76, 0.52], sun: 3.6, fill: 0.32, fillC: [0.72, 0.8, 0.92] },
-  tirreno: { ...base, low: 6, high: 48, warm: [1, 0.74, 0.52], noon: [0.92, 0.96, 1], fillC: [0.3, 0.42, 0.6] },
-  doppiofuso: { ...base, low: 8, high: 56 },
+  codice: { ...base, low: 13, high: 56 },
+  lungarno: { ...base, low: 14, high: 60, warm: [1, 0.72, 0.47], sun: 3.4, sky: 0.7, fill: 0.24, fillC: [0.64, 0.76, 0.95], mirror: [0.2, 0] },
+  tirreno: { ...base, low: 10, high: 46, warm: [1, 0.72, 0.48], noon: [0.94, 0.97, 1], sky: 0.8, fillC: [0.3, 0.42, 0.6], mirror: [0.4, 1] },
+  doppiofuso: { ...base, low: 13, high: 54, mirror: [0.08, 0] },
 };
 
 export const SUN_SPREAD = 0.012; // the sun's width as the lamp has it, radians
@@ -42,11 +44,12 @@ export interface RoomUniforms {
   uCardL: { value: Vector3[] };
   uCardS: { value: Vector2[] };
   uFill: { value: Vector3 };
+  uMirror: { value: Vector2 };
 }
 
 export function roomUniforms(): RoomUniforms {
   const v = () => ({ value: [new Vector3(), new Vector3()] });
-  return { uLampD: { value: new Vector3(0, 0, 1) }, uLampE: { value: new Vector3() }, uCardP: v(), uCardX: v(), uCardY: v(), uCardL: v(), uCardS: { value: [new Vector2(), new Vector2()] }, uFill: { value: new Vector3() } };
+  return { uLampD: { value: new Vector3(0, 0, 1) }, uLampE: { value: new Vector3() }, uCardP: v(), uCardX: v(), uCardY: v(), uCardL: v(), uCardS: { value: [new Vector2(), new Vector2()] }, uFill: { value: new Vector3() }, uMirror: { value: new Vector2(1, 1) } };
 }
 
 const X = new Vector3();
@@ -82,13 +85,14 @@ export function setRoom(u: RoomUniforms, id: WatchId, t: number) {
   const zero = new Vector3();
   hang(u, 0, d.clone().multiplyScalar(330), zero, SIZE, SIZE * 1.5, r.sky * lerp(3.2e5, 6e5, s), c.map((x) => lerp(x, 1, 0.45)) as [number, number, number]);
   hang(u, 1, new Vector3(0, -330, 210), zero, 420, 200, r.card * 2.4e5, [0.8, 0.88, 1]);
+  u.uMirror.value.set(...r.mirror);
   u.uFill.value.set(r.fillC[0] * r.fill, r.fillC[1] * r.fill, r.fillC[2] * r.fill);
 }
 
 export const ROOM_GLSL = /* glsl */ `
 uniform vec3 uLampD, uLampE, uFill;
 uniform vec3 uCardP[2], uCardX[2], uCardY[2], uCardL[2];
-uniform vec2 uCardS[2];
+uniform vec2 uCardS[2], uMirror;
 #define PI 3.14159265
 #define TAU 6.2831853
 float smoother(float x){ x = clamp(x, 0., 1.); return x*x*x*(x*(x*6. - 15.) + 10.); }

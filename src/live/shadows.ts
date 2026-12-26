@@ -1,5 +1,5 @@
 import {
-  BufferAttribute, BufferGeometry, CustomBlending, DepthTexture, DoubleSide, HalfFloatType, LessDepth, LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, OneFactor, OrthographicCamera, PlaneGeometry, Matrix4, RGBAFormat, Scene, ShaderMaterial, Texture, UnsignedByteType, UnsignedIntType, Vector3, WebGLRenderTarget, type WebGLRenderer,
+  BufferAttribute, BufferGeometry, CustomBlending, DepthTexture, DoubleSide, HalfFloatType, LessDepth, LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, OneFactor, OrthographicCamera, PlaneGeometry, Matrix4, RGBAFormat, Scene, ShaderMaterial, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget, type WebGLRenderer,
 } from 'three';
 import type { Assembly } from './model';
 import { SUN_SPREAD, type RoomUniforms } from './room';
@@ -91,14 +91,14 @@ export class Shadows {
     // Each light sample lays the watch flat on the table. Within one sample all of it lies at one depth, so a point is counted
     // once however many layers cross it; the next sample lies a step nearer.
     this.flat = new ShaderMaterial({
-      uniforms: { uM: { value: new Matrix4() }, uL: { value: new Vector3() }, uDir: { value: 0 }, uZ: { value: 0 }, uAdd: { value: new Vector3() } },
+      uniforms: { uM: { value: new Matrix4() }, uL: { value: new Vector3() }, uDir: { value: 0 }, uZ: { value: 0 }, uJit: { value: new Vector2() }, uAdd: { value: new Vector3() } },
       vertexShader: /* glsl */ `
-        uniform mat4 uM; uniform vec3 uL; uniform float uDir, uZ;
+        uniform mat4 uM; uniform vec3 uL; uniform vec2 uJit; uniform float uDir, uZ;
         void main(){
           vec3 p = (uM*vec4(position, 1.)).xyz;
           vec3 d = uDir > .5 ? uL : uL - p;
           vec2 q = p.xy - d.xy*max(p.z, 0.)/max(d.z, .01);
-          gl_Position = vec4(q/${(REACH / 2).toFixed(1)}, uZ, 1.);
+          gl_Position = vec4(q/${(REACH / 2).toFixed(1)} + uJit, uZ, 1.);
         }`,
       fragmentShader: 'uniform vec3 uAdd; void main(){ gl_FragColor = vec4(uAdd, 1.); }',
       side: DoubleSide,
@@ -165,6 +165,8 @@ export class Shadows {
     u.uDir.value = dir ? 1 : 0;
     u.uZ.value = 0.98 - i * 0.012;
     u.uAdd.value.set(...k);
+    // each sample falls elsewhere in the texel, which rounds the steps off the edges
+    u.uJit.value.set((((i * 0.7548776662) % 1) - 0.5) * 2.6, (((i * 0.5698402909) % 1) - 0.5) * 2.6).divideScalar(this.size);
     r.render(this.flatScene, this.flatCam);
   }
 
@@ -224,4 +226,3 @@ export class Shadows {
     this.litPass.dispose();
   }
 }
-export type { Texture };

@@ -56,8 +56,9 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
     let dead = false;
     let started = false;
     const near = new IntersectionObserver(
-      async ([e]) => {
-        if (!e.isIntersecting || started) return;
+      async (es) => {
+        // several entries can arrive at once; the first may be stale
+        if (started || !es.some((e) => e.isIntersecting)) return;
         started = true;
         try {
           const { createViewer } = await import('../live/viewer');
@@ -72,8 +73,8 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
       },
       { rootMargin: '700px 0px' },
     );
-    const seen = new IntersectionObserver(([e]) => viewer.current?.run(e.isIntersecting));
-    const mid = new IntersectionObserver(([e]) => (e.isIntersecting ? setActive('atelier') : clearActive('atelier')), { rootMargin: '-50% 0px -50% 0px' });
+    const seen = new IntersectionObserver((es) => viewer.current?.run(es[es.length - 1].isIntersecting));
+    const mid = new IntersectionObserver((es) => (es[es.length - 1].isIntersecting ? setActive('atelier') : clearActive('atelier')), { rootMargin: '-50% 0px -50% 0px' });
     [near, seen, mid].forEach((o) => o.observe(el));
     return () => {
       dead = true;
@@ -93,7 +94,7 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
   const set = (p: Partial<Config>) => onChange({ ...config, ...p });
   const open = (t: Tab) => {
     setTab(t);
-    viewer.current?.look(t === 'back' ? 'back' : t === 'dial' || t === 'hands' ? 'dial' : t === 'case' ? 'side' : 'three');
+    viewer.current?.look(t === 'back' ? 'back' : t === 'dial' || t === 'hands' ? 'dial' : t === 'case' ? 'side' : t === 'strap' ? 'strap' : 'three');
   };
 
   const drag = useRef<{ x: number; y: number } | null>(null);
@@ -162,8 +163,6 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
         )}
       </div>
 
-      <h2 id="atelier-h">Configure</h2>
-
       {can3d && ready && (
         <div className="atelier-tools">
           {photo === null ? (
@@ -188,6 +187,7 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
       {!can3d && <p className="atelier-tools">This browser cannot draw the watch live. The picture shows it as we first drew it; your choices still apply.</p>}
 
       <div className="panel">
+        <h2 id="atelier-h">Configure</h2>
         <div className="tabs" role="tablist" aria-label="What to choose" onKeyDown={tabKeys}>
           {TABS.map(([t, name]) => (
             <button key={t} id={`tab-${t}`} type="button" role="tab" aria-selected={t === tab} aria-controls="panel" tabIndex={t === tab ? 0 : -1} onClick={() => open(t)}>

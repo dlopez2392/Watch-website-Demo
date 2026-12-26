@@ -4,7 +4,8 @@ import {
 import { MeshBVH, MeshBVHUniformStruct, SAH } from 'three-mesh-bvh';
 import type { WatchSpec } from '../lib/watches';
 import { KIND } from './finish';
-import { finishOf, type Piece } from './model';
+import { finishOf } from './materials';
+import type { Piece } from './model';
 import { Pass } from './shadows';
 import { developFragment, overlayFragment, traceFragment } from './trace';
 
@@ -151,7 +152,7 @@ function gather(o: PhotoOptions) {
   const P = new Float32Array(nv * 3);
   const I = new Uint32Array(ni);
   const vert = new Float32Array(W * Math.ceil((nv * 3) / W) * 4);
-  const piece = new Float32Array(use.length * 4 * 4);
+  const piece = new Float32Array(use.length * 5 * 4);
   const v = new Vector3();
   const q = new Quaternion();
   const e = new Vector3();
@@ -163,7 +164,7 @@ function gather(o: PhotoOptions) {
     const { position, normal, aux, uv } = g.attributes;
     const f = finishOf(p.name, p.part, o.spec);
     M.decompose(e, q, v);
-    piece.set([...f.c, f.metal ?? 1, f.rough, f.aniso ?? 0, f.f0 ?? 0.04, KIND[f.kind], f.coat?.[0] ?? 0, f.coat?.[1] ?? 0.1, f.kind === 'bridge' && p.part === 'bridges' ? 1 : 0, f.haze ?? 0, q.x, q.y, q.z, q.w], id * 16);
+    piece.set([...f.c, f.metal ?? 1, f.rough, f.aniso ?? 0, f.f0 ?? 0.04, KIND[f.kind], f.coat?.[0] ?? 0, f.coat?.[1] ?? 0.1, 0, f.haze ?? 0, q.x, q.y, q.z, q.w, ...(f.more ?? [0, 0, 0]), 0], id * 20);
     const n = position.count;
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(position, i);
@@ -188,7 +189,7 @@ function gather(o: PhotoOptions) {
     return t;
   };
   geo.dispose();
-  return { tree, vert: tex(vert, W, vert.length / 4 / W), piece: tex(piece, 4, use.length) };
+  return { tree, vert: tex(vert, W, vert.length / 4 / W), piece: tex(piece, 5, use.length) };
 }
 
 export class Photo {
@@ -287,12 +288,21 @@ export class Photo {
     this.kit.push(develop);
     this.front = new WebGLRenderTarget(W, H, { format: RGBAFormat, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
     // the program is long; let it compile beside the page where the browser can
+    const report = gl.debug.onShaderError;
+    let broken = false;
+    gl.debug.onShaderError = () => (broken = true);
+    this.kit.push({ dispose: () => (gl.debug.onShaderError = report) });
     await pass.compile(gl);
     if (!this.alive) return;
-    gl.setRenderTarget(from);
+    while (ctx.getError() && !ctx.isContextLost()); // whatever came before is not ours
+    gl.setRenderTarget(to);
     gl.setClearColor(0, 0);
     gl.clear();
+    gl.setRenderTarget(from);
+    gl.clear();
+    const whole = ctx.checkFramebufferStatus(ctx.FRAMEBUFFER) === ctx.FRAMEBUFFER_COMPLETE;
     gl.setRenderTarget(null);
+    if (!whole || ctx.getError()) throw new Error('There is no room for a picture of this size.');
 
     // Tiles: as much of the picture per frame as the machine does in about a fiftieth of a second.
     let area = 160 * 160;
@@ -325,6 +335,7 @@ export class Photo {
       pass.render(gl, to);
       gl.autoClear = auto;
       gl.setRenderTarget(null);
+      if (broken) throw new Error('This graphics driver cannot compile the tracer.');
       x += tw;
       if (x >= W) {
         x = 0;
