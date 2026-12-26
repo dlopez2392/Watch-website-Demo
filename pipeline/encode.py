@@ -10,11 +10,16 @@ CENTRE = {'codice': .755, 'tirreno': .755, 'lungarno': .235, 'doppiofuso': .237}
 Q = {'wide': 52, 'tall': 50}
 
 
+LIFT = {'lungarno': 1.16}  # the white marble came out a little grey: midtones up, black and white held
+
+
 NOTTE = (16, 21, 20, 255)  # --notte in the stylesheet: the calibre is rendered without a ground and laid on the page's own
 
 
 def flat(src):
     im = Image.open(src).convert('RGBA')
+    k = LIFT.get(src.split(os.sep)[-3])
+    if k: im = im.point([round(255 * (i / 255) ** (1 / k)) for i in range(256)] * 3 + list(range(256)))
     ground = Image.new('RGBA', im.size, NOTTE)
     ground.alpha_composite(im)
     return ground.convert('RGB')
