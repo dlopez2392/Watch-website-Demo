@@ -58,6 +58,6 @@ about time. State what a thing is and why it is made that way. The brand is fict
 | watch | stone | light |
 | --- | --- | --- |
 | Codice 39 | pietra serena, fine-tooled, with the carved name | low morning sun through a tall arch |
-| Lungarno 36 | white Carrara marble, honed, grey veins | soft high noon, warm bounce |
+| Marignolle 36 | white Carrara marble, honed, grey veins | soft high noon, warm bounce |
 | Tirreno 41 | black slate, wet, thin water film and beads | cold low sun, hard glints |
 | Doppio Fuso 40 | verde di Prato (serpentine, dark green, white veins), polished | late sun, long warm shadow |

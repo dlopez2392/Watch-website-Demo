@@ -66,9 +66,11 @@ BL=/path/to/venv/bin/python npm run render
 
 The live models are exported with `pipeline/export_web.py` and packed with `npm run models`.
 
+Fonts and libraries keep their own licences: see `public/licenses.txt`.
+
 ## Care taken
 
 - The sun is a slider: arrow keys, Home and End move it, and it announces the hour. On touch the light moves as you scroll and can be dragged.
-- `prefers-reduced-motion`, or "Stop all movement" in the footer, leaves every picture complete and still.
+- `prefers-reduced-motion`, or "Stop all motion" in the footer, leaves every picture complete and still.
 - Without WebGL the configurator shows the path-traced picture and every option still works.
 - Decoded frames are capped per scene and released when a scene is far away; with Save-Data only a quarter are fetched.

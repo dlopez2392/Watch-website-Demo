@@ -28,7 +28,6 @@ import {
   type Gear,
   type P2,
 } from '../lib/calibre';
-import { prefersReducedMotion } from '../lib/env';
 import { onFrame } from '../lib/frame';
 import { isStill } from '../lib/stillness';
 
@@ -171,7 +170,7 @@ function useLive(tick: (m: Mover, seconds: number, ease: number) => void, always
   fn.current = tick;
   useEffect(() => {
     const svg = ref.current;
-    if (!svg || prefersReducedMotion()) return;
+    if (!svg) return;
     const cache = new Map<string, Element[]>();
     const all = (id: string) => {
       let list = cache.get(id);
@@ -200,7 +199,7 @@ function useLive(tick: (m: Mover, seconds: number, ease: number) => void, always
       const dt = last ? now - last : 0;
       last = now;
       if (isStill()) {
-        held += dt;
+        if (began) held += dt;
         return;
       }
       if (!visible || (!always && svg.dataset.drawn !== 'true')) return;
@@ -423,7 +422,7 @@ export function PlateEscapement() {
     m.spin('pin', (swing - 18 * DEG) * k, AX.balance);
   });
   return (
-    <PlateSvg svgRef={svgRef} viewBox={`${cx - h} ${-cy - h} ${h * 2} ${h * 2}`} label="The Swiss lever escapement at five times life size: the fifteen-tooth escape wheel, the lever with its two ruby pallets between the banking pins, and the roller of the balance with its impulse pin.">
+    <PlateSvg svgRef={svgRef} viewBox={`${cx - h} ${-cy - h} ${h * 2} ${h * 2}`} label="The Swiss lever escapement enlarged: the fifteen-tooth escape wheel, the lever with its two ruby pallets between the banking pins, and the roller of the balance with its impulse pin.">
       <defs>
         <clipPath id="esc-clip">
           <rect x={cx - h + 0.35} y={-cy - h + 0.35} width={h * 2 - 0.7} height={h * 2 - 0.7} />
@@ -474,7 +473,7 @@ export function PlateEscapement() {
         <Jewel c={AX.escape} r={0.22} />
         <Jewel c={AX.balance} r={0.24} />
       </Up>
-      <Dim a={add(AX.escape, [-ESCAPE_R, 0])} b={add(AX.escape, [ESCAPE_R, 0])} off={-3.25} label={`∅ ${num(ESCAPE_R * 2, 2)}`} size={0.44} />
+      <Dim a={add(AX.escape, [-ESCAPE_R, 0])} b={add(AX.escape, [ESCAPE_R, 0])} off={-3.25} label={`Ø ${num(ESCAPE_R * 2, 2)}`} size={0.44} />
       <Dim a={AX.pallet} b={AX.escape} off={3.3} label={num(dist(AX.pallet, AX.escape), 2)} size={0.44} />
       <Key ch="Escape wheel" size={0.5} anchor="start" at={[-0.55, -8.55]} to={add(AX.escape, polar(2.2, -20 * DEG))} />
       <Key ch="Lever" size={0.5} at={[-10.9, -7.2]} to={add(AX.pallet, rot([1.2, -0.2], a))} />

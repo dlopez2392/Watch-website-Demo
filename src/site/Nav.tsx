@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { scrollToId } from '../lib/motion';
 
-const LINKS: [string, string][] = [['watches', 'Watches'], ['calibre', 'Calibre'], ['bench', 'Finishing'], ['atelier', 'Configure']];
+const LINKS: [string, string][] = [['watches', 'Watches'], ['calibre', 'Calibre'], ['bench', 'Finishing'], ['atelier', 'Configure'], ['enquire', 'Write to us']];
 
 export default function Nav() {
   const [open, setOpen] = useState(false);
@@ -12,8 +12,12 @@ export default function Nav() {
   // the bar takes its colour from whatever section lies under it
   useEffect(() => {
     const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setTone((e.target as HTMLElement).dataset.tone ?? 'light')), { rootMargin: '-36px 0px -96% 0px' });
-    document.querySelectorAll('[data-tone]').forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    const all = document.querySelectorAll('[data-tone]');
+    all.forEach((el) => io.observe(el));
+    // a sheet opened over a pale picture turns the ground under the bar dark
+    const turned = new MutationObserver((ms) => ms.forEach((m) => (io.unobserve(m.target as Element), io.observe(m.target as Element))));
+    all.forEach((el) => turned.observe(el, { attributeFilter: ['data-tone'] }));
+    return () => (io.disconnect(), turned.disconnect());
   }, []);
   // out of the way while reading on, back at the first scroll up
   useEffect(() => {
@@ -52,7 +56,7 @@ export default function Nav() {
       <button type="button" className="nav-menu" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         Menu
       </button>
-      <dialog className="menu" ref={menu} aria-label="Menu" onClose={() => setOpen(false)}>
+      <dialog className="menu" data-lenis-prevent ref={menu} aria-label="Menu" onClose={() => setOpen(false)}>
         <button type="button" onClick={() => setOpen(false)}>
           Close
         </button>
@@ -61,9 +65,6 @@ export default function Nav() {
             {t}
           </a>
         ))}
-        <a href="#enquire" onClick={go('enquire')}>
-          Write to us
-        </a>
       </dialog>
     </header>
   );

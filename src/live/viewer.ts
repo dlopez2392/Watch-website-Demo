@@ -72,7 +72,7 @@ class Live implements Viewer {
   private shadows: Shadows;
   private stages = new Map<WatchId, Promise<Stage>>();
   private stage: Stage | null = null;
-  private basics: Promise<void>;
+  private basics: Promise<void> | null = null;
   private calibre: Running | null = null;
   private calibreJob: Promise<void> | null = null;
   private art = new Map<string, string>(); // what each drawn texture was drawn from
@@ -171,8 +171,7 @@ class Live implements Viewer {
     this.camera.layers.enable(1);
     this.jump('three');
 
-    this.basics = this.prepare();
-    this.basics.catch(() => undefined); // reported by show()
+    this.prepareOnce().catch(() => undefined); // reported by show()
 
     const ro = new ResizeObserver(() => this.size());
     ro.observe(canvas);
@@ -241,6 +240,15 @@ class Live implements Viewer {
     });
     this.size();
   }
+
+  /** Shared textures, once; a failed download is forgotten so that it can be tried again. */
+  private prepareOnce(): Promise<void> {
+    this.basics ??= this.prepare().catch((e) => {
+      this.basics = null;
+      throw e;
+    });
+    return this.basics;
+  }
   private lossTimer = 0;
   private async prepare() {
     const [look] = await Promise.all([lookTable(`${BASE}look.webp`), fontsReady()]);
@@ -292,7 +300,7 @@ class Live implements Viewer {
   async show(spec: WatchSpec): Promise<void> {
     const token = ++this.token;
     if (this.photo || this.photoJob) this.release();
-    const [stage] = await Promise.all([this.fetchStage(spec), this.basics]);
+    const [stage] = await Promise.all([this.fetchStage(spec), this.prepareOnce()]);
     if (this.dead || token !== this.token) return;
     const fresh = this.stage !== stage;
     this.dress(stage, spec);
@@ -309,7 +317,7 @@ class Live implements Viewer {
         this.pose(0);
         await this.gl.compileAsync(this.scene, this.camera).catch(() => undefined);
         await this.shadows.compile(this.gl).catch(() => undefined);
-        if (this.dead) return;
+        if (this.dead || token !== this.token) return;
       }
     }
     stage.spec = spec;

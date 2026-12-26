@@ -43,12 +43,14 @@ def main():
             jobs += [(s, f'{dst}/{i:03d}.avif', size, Q[shape]) for i, s in enumerate(src)]
             best = round(BEST[name] * (len(src) - 1))
             meta[name][shape] = dict(w=size[0], h=size[1], n=len(src), best=best)
+            flat(src[best]).save(f'{dst}/best.webp', quality=78, method=6)  # for browsers without AVIF
             if shape == 'wide':
                 im = flat(src[best])
                 im.save(f'{ROOT}/public/scenes/{name}/still.avif', quality=60)
+                im.save(f'{ROOT}/public/scenes/{name}/still.webp', quality=78, method=6)
                 w, h = im.size
                 x = round(CENTRE.get(name, .5) * w); r = round(h * .42)
-                im.crop((x - r, h // 2 - r, x + r, h // 2 + r)).resize((200, 200), Image.LANCZOS).save(f'{ROOT}/public/scenes/{name}/thumb.avif', quality=60)
+                im.crop((x - r, h // 2 - r, x + r, h // 2 + r)).resize((200, 200), Image.LANCZOS).save(f'{ROOT}/public/scenes/{name}/thumb.webp', quality=82)
     with ProcessPoolExecutor(4) as ex: total = sum(ex.map(one, jobs))
     json.dump(meta, open(meta_path, 'w'), indent=2)
     print(f'{len(jobs)} frames, {total / 1e6:.1f} MB')

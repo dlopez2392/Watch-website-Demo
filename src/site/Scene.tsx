@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { onSun, scrollSun, clearActive, setActive, setSun, sunValue } from '../lib/sun';
+import { onSun, scrollSun, clearActive, isActive, pointSun, setActive, sunValue } from '../lib/sun';
+import { isStill } from '../lib/stillness';
+import { SunRange } from './SunControl';
 import scenes from '../scenes.json';
 
 /**
@@ -22,11 +24,13 @@ const thrifty = () => (navigator as { connection?: { saveData?: boolean } }).con
 
 const file = (id: string, shape: string, i: number) => `/scenes/${id}/${shape}/${String(i).padStart(3, '0')}.avif`;
 
+/** The relightable pictures in the order they are met. */
+const PATH: SceneId[] = ['hero', 'floor', 'codice', 'lungarno', 'tirreno', 'doppiofuso', 'finish', 'blue'];
 const touch = () => window.matchMedia('(pointer: coarse)').matches;
 
 /** 0, n-1, then halves, quarters... */
 function order(n: number, first: number): number[] {
-  const out = [first];
+  const out = [...new Set([first, 0, n - 1])];
   const seen = new Set(out);
   for (let step = Math.ceil(n / 2); step >= 1; step = step === 1 ? 0 : Math.ceil(step / 2)) {
     for (let i = 0; i < n; i += step) if (!seen.has(i)) (seen.add(i), out.push(i));
@@ -35,8 +39,9 @@ function order(n: number, first: number): number[] {
   return out;
 }
 
+const TALL = '(max-aspect-ratio: 4/5)';
 export function useShape(): 'wide' | 'tall' {
-  const q = '(max-aspect-ratio: 4/5)';
+  const q = TALL;
   const [tall, set] = useState(() => window.matchMedia(q).matches);
   useEffect(() => {
     const m = window.matchMedia(q);
@@ -82,6 +87,7 @@ export default function Scene({
     const decoding = new Set<number>();
     const room = Math.max(8, Math.floor((touch() ? DECODED / 2 : DECODED) / (w * h * 4)));
     let dead = false;
+    let near = false;
     let seen = false;
     let loading = false;
     let v = progress ? 0 : sunValue();
@@ -114,12 +120,12 @@ export default function Scene({
     };
     const decode = (i: number) => {
       const f = files[i];
-      if (!f || pics.has(i) || decoding.has(i) || dead) return;
+      if (!f || pics.has(i) || decoding.has(i) || dead || !near) return;
       decoding.add(i);
       createImageBitmap(f)
         .then((p) => {
           decoding.delete(i);
-          if (dead) return p.close();
+          if (dead || !near) return p.close();
           pics.set(i, p);
           while (pics.size > room) {
             let far = -1;
@@ -164,9 +170,10 @@ export default function Scene({
       loading = true;
       let list = order(n, Math.round(v * (n - 1)));
       if (thrifty()) list = list.slice(0, Math.ceil(n / 4));
+      list = list.filter((i) => !files[i]);
       let count = 0;
       const worker = async () => {
-        while (list.length && !dead) {
+        while (list.length && !dead && near) {
           const i = list.shift()!;
           try {
             const r = await fetch(file(id, shape, i), { priority: count < 3 ? 'high' : 'low' } as RequestInit);
@@ -179,6 +186,7 @@ export default function Scene({
         }
       };
       await Promise.all([worker(), worker(), worker(), worker()]);
+      loading = false; // whatever failed is asked for again on the next visit
     };
     /** Far from the window: keep the files, let go of the pictures. */
     const sleep = () => {
@@ -189,7 +197,7 @@ export default function Scene({
     };
 
     const stop = (progress ?? onSun)(follow);
-    const ioNear = new IntersectionObserver(([e]) => (e.isIntersecting ? (load(), want()) : sleep()), { rootMargin: '100% 0px' });
+    const ioNear = new IntersectionObserver(([e]) => ((near = e.isIntersecting) ? (load(), want()) : sleep()), { rootMargin: '100% 0px' });
     const ioSeen = new IntersectionObserver(
       ([e]) => {
         seen = e.isIntersecting;
@@ -197,13 +205,19 @@ export default function Scene({
       },
       { rootMargin: '10%' },
     );
-    const ioMid = new IntersectionObserver(([e]) => !progress && (e.isIntersecting ? setActive(id) : clearActive(id)), { rootMargin: '-50% 0px -50% 0px' });
+    // where the words stand under the picture, the sun leaves before they arrive
+    const apart = el.closest('.cut') !== null;
+    const ioMid = new IntersectionObserver(([e]) => !progress && (e.isIntersecting ? setActive(id) : clearActive(id)), { rootMargin: apart ? '-88% 0px -12% 0px' : '-50% 0px -50% 0px' });
     const passing = () => {
-      if (!seen) return;
+      if (!isActive(id) || isStill()) return;
       const r = el.getBoundingClientRect();
-      const t = (window.innerHeight - r.top) / (window.innerHeight + r.height);
-      if (t > 0.3 && t < 0.95) scrollSun(0.08 + ((t - 0.3) / 0.65) * 0.84);
+      const t = Math.min(1, Math.max(0, (window.innerHeight / 2 - r.top) / r.height));
+      // every second stone is crossed the other way, so the light runs on from one to the next without a jump
+      const back = PATH.indexOf(id) % 2 === 1;
+      scrollSun(0.08 + 0.84 * (back ? 1 - t : t));
     };
+    const online = () => near && load();
+    window.addEventListener('online', online);
     if (!progress && touch()) window.addEventListener('scroll', passing, { passive: true });
     ioNear.observe(el);
     ioSeen.observe(el);
@@ -212,6 +226,7 @@ export default function Scene({
       dead = true;
       stop();
       window.removeEventListener('scroll', passing);
+      window.removeEventListener('online', online);
       ioNear.disconnect();
       ioSeen.disconnect();
       ioMid.disconnect();
@@ -226,16 +241,19 @@ export default function Scene({
   const move = (e: React.PointerEvent) => {
     if (progress || e.pointerType === 'touch') return;
     const r = box.current!.getBoundingClientRect();
-    setSun((e.clientX - r.left) / r.width);
+    pointSun((e.clientX - r.left) / r.width);
   };
 
   return (
     <div className="scene" ref={box} onPointerMove={move} data-live={live} style={{ ['--focus' as string]: focus }}>
       <picture>
-        <source media="(max-aspect-ratio: 4/5)" srcSet={file(id, 'tall', meta.tall.best)} width={meta.tall.w} height={meta.tall.h} />
-        <img src={file(id, 'wide', meta.wide.best)} width={meta.wide.w} height={meta.wide.h} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async" />
+        <source type="image/avif" media={TALL} srcSet={file(id, 'tall', meta.tall.best)} width={meta.tall.w} height={meta.tall.h} />
+        <source type="image/webp" media={TALL} srcSet={`/scenes/${id}/tall/best.webp`} width={meta.tall.w} height={meta.tall.h} />
+        <source type="image/avif" srcSet={file(id, 'wide', meta.wide.best)} />
+        <img src={`/scenes/${id}/wide/best.webp`} width={meta.wide.w} height={meta.wide.h} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async" />
       </picture>
       <canvas ref={canvas} aria-hidden="true" />
+      {!progress && <SunRange />}
     </div>
   );
 }

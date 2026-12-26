@@ -6,14 +6,17 @@ import type { DialSpec } from '../lib/watches';
 const SERIF = '"Ysabeau Variable", Optima, sans-serif';
 const SANS = '"Ysabeau Office Variable", Optima, sans-serif';
 
+/** Letters that stand for the subset we draw with, so that no other alphabet is fetched. */
+const DRAWN = 'VALDARNO Aé0123456789·°';
+
 export async function fontsReady(): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts) return;
   try {
     await Promise.all([
-      document.fonts.load(`600 40px ${SERIF}`),
-      document.fonts.load(`500 40px ${SERIF}`),
-      document.fonts.load(`500 40px ${SANS}`),
-      document.fonts.load(`400 40px ${SANS}`),
+      document.fonts.load(`600 40px ${SERIF}`, DRAWN),
+      document.fonts.load(`500 40px ${SERIF}`, DRAWN),
+      document.fonts.load(`500 40px ${SANS}`, DRAWN),
+      document.fonts.load(`400 40px ${SANS}`, DRAWN),
     ]);
   } catch {
     /* draw with fallbacks */
@@ -701,8 +704,8 @@ export function bezelTexture(kind: 'dive' | 'gmt', R: number, size = 1024, inser
     const r = rng(13);
     for (let q = 16.9; q < R; q += 0.022) ring(g, q, 0.024, r() > 0.5 ? `rgba(255,255,255,${r() * 0.16})` : `rgba(40,44,48,${r() * 0.1})`);
     const ink = '#16181a';
-    ticks(g, 24, mid - 0.3, mid + 0.3, 0.13, ink, (i) => i % 2 === 0);
-    for (let h = 2; h <= 24; h += 2) at(clock(h, 24), String(h), 1.08, 480, ink);
+    ticks(g, 24, mid - 0.3, mid + 0.3, 0.13, ink, (i) => i % 6 === 0);
+    for (let h = 6; h <= 24; h += 6) at(clock(h, 24), String(h), 1.08, 480, ink);
   }
   return asTexture(c, true, false);
 }

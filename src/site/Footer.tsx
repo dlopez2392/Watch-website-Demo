@@ -12,8 +12,8 @@ export default function Footer() {
       <p>
         The lettering is Ysabeau, a sans serif on Renaissance proportions. The tomb slabs in the floor of Santa Croce were cut in letters like these in the 1400s.
       </p>
-      <button type="button" className="go" aria-pressed={still} onClick={() => (setStill(!still), set(!still))}>
-        {still ? 'Let things move' : 'Stop all movement'}
+      <button type="button" className="go" onClick={() => (setStill(!still), set(!still))}>
+        {still ? 'Allow motion' : 'Stop all motion'}
       </button>
     </footer>
   );

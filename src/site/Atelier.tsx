@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { hasWebGL2 } from '../lib/env';
 import { scrollToId } from '../lib/motion';
 import { clearActive, setActive } from '../lib/sun';
+import { SunRange } from './SunControl';
 import { WATCHES, type WatchId } from '../lib/watches';
-import { CHOICES, ENGRAVING, STRAPS, bill, cleanEngraving, encode, euro, resolve, switchTo, toSpec, type Choice, type Config } from '../lib/configure';
+import { CHOICES, ENGRAVING, STRAPS, bill, cleanEngraving, encode, euro, refusedLetters, resolve, switchTo, toSpec, type Choice, type Config } from '../lib/configure';
 import type { Viewer } from '../live/api';
 import { SHEET } from './copy';
 
@@ -26,6 +27,8 @@ function Pick({ group, options, value, onPick, paint }: { group: string; options
   );
 }
 
+export const LANDSCAPE_PHONE = '(max-height: 520px) and (orientation: landscape)';
+
 export default function Atelier({ config, onChange }: { config: Config; onChange(c: Config): void }) {
   const [tab, setTab] = useState<Tab>('watch');
   const r = useMemo(() => resolve(config), [config]);
@@ -33,12 +36,16 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
   const k = CHOICES[config.id];
   const [can3d, setCan3d] = useState(hasWebGL2);
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [turned, setTurned] = useState(false);
   const [photo, setPhoto] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
 
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<Viewer | null>(null);
+  const here = useRef(false);
+  const held = useRef(false);
 
   // letters reach the metal once the visitor pauses
   const [cut, setCut] = useState(r.engraving);
@@ -49,32 +56,57 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
   const spec = useMemo(() => toSpec({ ...r, engraving: cut }), [r.base, r.metal, r.dial, r.hands, r.strap, cut]); // eslint-disable-line react-hooks/exhaustive-deps
   const latest = useRef(spec);
   latest.current = spec;
+  /** Put a watch on the stone. A download that fails shows the picture of the chosen watch and offers another try. */
+  const put = (s: typeof spec) =>
+    viewer.current?.show(s).then(
+      () => setFailed(false),
+      (err) => {
+        console.warn(err);
+        if (s !== latest.current) return;
+        setReady(false);
+        setFailed(true);
+      },
+    );
+  const start = useRef(() => {});
 
   useEffect(() => {
     const el = box.current;
     if (!el || !can3d) return;
     let dead = false;
     let started = false;
+    start.current = async () => {
+      if (viewer.current) return put(latest.current);
+      let made;
+      try {
+        made = await import('../live/viewer');
+      } catch (err) {
+        console.warn(err);
+        return void (dead || setFailed(true));
+      }
+      if (dead) return;
+      try {
+        viewer.current = made.createViewer(canvas.current!, { onReady: () => (setReady(true), setFailed(false)), onPhotograph: setPhoto, onLost: () => setCan3d(false) });
+      } catch (err) {
+        console.warn(err);
+        return setCan3d(false);
+      }
+      put(latest.current);
+    };
     const near = new IntersectionObserver(
-      async (es) => {
+      (es) => {
         // several entries can arrive at once; the first may be stale
         if (started || !es.some((e) => e.isIntersecting)) return;
         started = true;
-        try {
-          const { createViewer } = await import('../live/viewer');
-          if (dead) return;
-          const v = createViewer(canvas.current!, { onReady: () => setReady(true), onPhotograph: setPhoto, onLost: () => setCan3d(false) });
-          viewer.current = v;
-          await v.show(latest.current);
-        } catch (err) {
-          console.error(err);
-          if (!dead) setCan3d(false);
-        }
+        start.current();
       },
       { rootMargin: '700px 0px' },
     );
     const seen = new IntersectionObserver((es) => viewer.current?.run(es[es.length - 1].isIntersecting));
-    const mid = new IntersectionObserver((es) => (es[es.length - 1].isIntersecting ? setActive('atelier') : clearActive('atelier')), { rootMargin: '-50% 0px -50% 0px' });
+    const mid = new IntersectionObserver((es) => {
+      here.current = es[es.length - 1].isIntersecting;
+      if (here.current && !held.current) setActive('atelier');
+      else clearActive('atelier');
+    }, { rootMargin: '-50% 0px -50% 0px' });
     [near, seen, mid].forEach((o) => o.observe(el));
     return () => {
       dead = true;
@@ -83,13 +115,24 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
       viewer.current = null;
     };
   }, [can3d]);
-  useEffect(() => void viewer.current?.show(spec), [spec]);
+  useEffect(() => void put(spec), [spec]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a photograph keeps the light it was taken in
   useEffect(() => {
-    const fit = () => viewer.current?.inset(window.innerWidth > 900 ? 0.34 : 0, window.innerWidth > 900 ? 0 : 0.44);
+    held.current = photo !== null;
+    if (held.current) clearActive('atelier');
+    else if (here.current) setActive('atelier');
+  }, [photo]);
+  useEffect(() => {
+    const low = window.matchMedia(LANDSCAPE_PHONE);
+    const fit = () => (low.matches ? viewer.current?.inset(0.46, 0) : viewer.current?.inset(window.innerWidth > 900 ? 0.34 : 0, window.innerWidth > 900 ? 0 : 0.44));
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
   }, [ready]);
+
+  // the field keeps what was typed; only what can be cut goes to the watch
+  const [letters, setLetters] = useState(config.engraving);
+  const refused = refusedLetters(letters);
 
   const set = (p: Partial<Config>) => onChange({ ...config, ...p });
   const open = (t: Tab) => {
@@ -103,6 +146,7 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
     if (!m[e.key]) return;
     e.preventDefault();
     viewer.current?.turn(...m[e.key]);
+    setTurned(true);
   };
   const tabKeys = (e: React.KeyboardEvent) => {
     const i = TABS.findIndex(([t]) => t === tab);
@@ -114,7 +158,14 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
     document.getElementById(`tab-${t}`)?.focus();
   };
   const copy = async () => {
-    const u = `${location.origin}${location.pathname}?c=${encodeURIComponent(encode(config))}#atelier`;
+    const u = `${location.origin}${location.pathname}#c=${encodeURIComponent(encode(config))}`;
+    if (window.matchMedia('(pointer: coarse)').matches && navigator.share) {
+      try {
+        return await navigator.share({ url: u, title: `Valdarno ${r.base.name}` });
+      } catch (err) {
+        if ((err as Error).name === 'AbortError') return;
+      }
+    }
     try {
       await navigator.clipboard.writeText(u);
       setCopied(true);
@@ -138,13 +189,18 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
   return (
     <section className="atelier" id="atelier" data-tone="serena" aria-labelledby="atelier-h">
       <div className="atelier-stage" ref={box} data-ready={ready} data-photo={photo !== null}>
-        <img src={`/scenes/${config.id}/still.avif`} alt={can3d ? '' : SHEET[config.id].alt} width={1920} height={1080} loading="lazy" decoding="async" />
+        <picture data-watch={config.id}>
+          <source type="image/avif" srcSet={`/scenes/${config.id}/still.avif`} />
+          <img src={`/scenes/${config.id}/still.webp`} alt={can3d && !failed ? '' : SHEET[config.id].alt} width={1920} height={1080} loading="lazy" decoding="async" />
+        </picture>
         {can3d && (
           <canvas
             ref={canvas}
-            tabIndex={0}
-            role="img"
-            aria-label={`${describe}. Drag, or use the arrow keys, to turn it.`}
+            tabIndex={ready ? 0 : -1}
+            role="application"
+            aria-roledescription="turntable"
+            aria-label={describe}
+            aria-describedby="a-turn"
             onKeyDown={keys}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -155,6 +211,7 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
               if (!d) return;
               const s = Math.min(e.currentTarget.clientWidth, e.currentTarget.clientHeight);
               viewer.current?.turn((e.clientX - d.x) / s, (e.clientY - d.y) / s);
+              if (!turned) setTurned(true);
               drag.current = { x: e.clientX, y: e.clientY };
             }}
             onPointerUp={() => (drag.current = null)}
@@ -165,26 +222,42 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
 
       {can3d && ready && (
         <div className="atelier-tools">
-          {photo === null ? (
-            <button type="button" className="go" onClick={() => viewer.current?.photograph()}>
-              Take the photograph
-            </button>
-          ) : (
-            <>
-              <span role="status">{photo < 1 ? `Tracing light, ${Math.round(photo * 100)}%` : 'Finished'}</span>
-              {photo >= 1 && (
-                <button type="button" className="go" onClick={save}>
-                  Save it
-                </button>
-              )}
-              <button type="button" className="go" onClick={() => viewer.current?.release()}>
-                Back to live
-              </button>
-            </>
+          {photo === null && !turned && (
+            <span className="turn-hint">
+              <span className="only-mouse">Drag to turn it.</span>
+              <span className="only-touch">Drag to turn it, pinch to come closer.</span>
+            </span>
           )}
+          {photo !== null && <span>{photo < 1 ? `Tracing light, ${Math.round(photo * 100)}%` : 'Finished'}</span>}
+          {photo !== null && photo >= 1 && (
+            <button type="button" className="go" onClick={save}>
+              Save picture
+            </button>
+          )}
+          <button type="button" className="go" onClick={() => (photo === null ? viewer.current?.photograph() : viewer.current?.release())}>
+            {photo === null ? 'Take the photograph' : 'Back to live view'}
+          </button>
         </div>
       )}
-      {!can3d && <p className="atelier-tools">This browser cannot draw the watch live. The picture shows it as we first drew it; your choices still apply.</p>}
+      <span className="sr-only" id="a-turn">
+        Arrow keys turn the watch, plus and minus move nearer and further.
+      </span>
+      <span className="sr-only" role="status">
+        {photo === null ? '' : photo < 1 ? 'Taking the photograph. This can take a minute.' : 'The photograph is finished.'}
+      </span>
+      {!can3d && <p className="atelier-tools">The live watch cannot be shown here. The picture is the standard {r.base.name}; your choices count in the price and in the form below.</p>}
+      {can3d && failed && (
+        <div className="atelier-tools" role="status">
+          <span>The live watch did not load.</span>
+          <button type="button" className="go" onClick={() => start.current()}>
+            Try again
+          </button>
+        </div>
+      )}
+      {can3d && <SunRange />}
+      <button type="button" className="go share" onClick={copy}>
+        {copied ? 'Copied' : 'Share'}
+      </button>
 
       <div className="panel">
         <h2 id="atelier-h">Configure</h2>
@@ -195,14 +268,14 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
             </button>
           ))}
         </div>
-        <div className="panel-body" id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+        <div className="panel-body" id="panel" data-lenis-prevent role="tabpanel" aria-labelledby={`tab-${tab}`}>
           {tab === 'watch' && (
             <Pick
               group="Watch"
               options={WATCHES.map((w) => ({ id: w.id, name: w.name, note: `${SHEET[w.id].facts.split(',')[0]}, from ${w.price}`, price: 0, code: '' }))}
               value={config.id}
               onPick={(id) => onChange(switchTo(config, id as WatchId))}
-              paint={(o) => ({ background: `url(/scenes/${o.id}/thumb.avif) center / cover` })}
+              paint={(o) => ({ background: `url(/scenes/${o.id}/thumb.webp) center / cover` })}
             />
           )}
           {tab === 'case' && (
@@ -227,9 +300,23 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
           {tab === 'strap' && <Pick group="Strap" options={STRAPS} value={r.strap.id} onPick={(strap) => set({ strap })} paint={(o) => ({ background: STRAPS.find((s) => s.id === o.id)!.color })} />}
           {tab === 'back' && (
             <div className="field engrave">
-              <label htmlFor="a-engrave">Up to {ENGRAVING.max} letters or figures, cut round the back</label>
-              <input id="a-engrave" value={config.engraving} maxLength={ENGRAVING.max} autoComplete="off" spellCheck={false} placeholder="D.L. 13.XI.26" onChange={(e) => set({ engraving: cleanEngraving(e.target.value) })} />
-              <p>
+              <label htmlFor="a-engrave">Up to {ENGRAVING.max} characters, cut round the back</label>
+              <input
+                id="a-engrave"
+                value={letters}
+                maxLength={ENGRAVING.max}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                placeholder="A.M. 21.VI.24"
+                aria-describedby="a-engrave-note"
+                onChange={(e) => {
+                  setLetters(e.target.value);
+                  set({ engraving: cleanEngraving(e.target.value) });
+                }}
+              />
+              <p role="status">{refused.length > 0 && `We cannot cut ${refused.map((c) => `“${c}”`).join(' or ')}. It is left out.`}</p>
+              <p id="a-engrave-note">
                 By hand, {euro(ENGRAVING.price)}. {config.engraving.length} of {ENGRAVING.max} used.
               </p>
             </div>
@@ -250,7 +337,7 @@ export default function Atelier({ config, onChange }: { config: Config; onChange
               scrollToId('enquire');
             }}
           >
-            Reserve
+            Enquire
           </a>
           <button type="button" className="go" onClick={copy}>
             {copied ? 'Copied' : 'Copy link'}

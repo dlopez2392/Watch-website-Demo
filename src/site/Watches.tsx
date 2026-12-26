@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { WATCHES, type WatchId } from '../lib/watches';
 import { SHEET } from './copy';
 import Scene from './Scene';
@@ -12,8 +12,22 @@ function Watch({ id, side }: { id: WatchId; side: 'left' | 'right' }) {
   const w = WATCHES.find((x) => x.id === id)!;
   const s = SHEET[id];
   const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
   return (
-    <article className="watch" id={id} data-side={side} data-stone={id} data-tone={id === 'lungarno' ? 'light' : 'dark'} aria-labelledby={`${id}-h`}>
+    <article
+      className="watch"
+      id={id}
+      data-side={side}
+      data-stone={id}
+      data-open={open}
+      data-tone={id === 'lungarno' ? 'light' : 'dark'}
+      aria-labelledby={`${id}-h`}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !open) return;
+        setOpen(false);
+        toggle.current?.focus();
+      }}
+    >
       <Scene id={id} alt={s.alt} />
       <div className="watch-copy">
         <h3 id={`${id}-h`}>{w.name}</h3>
@@ -27,12 +41,12 @@ function Watch({ id, side }: { id: WatchId; side: 'left' | 'right' }) {
           <a className="btn" href="#atelier" onClick={configure(id)}>
             Configure
           </a>
-          <button type="button" className="go" aria-expanded={open} aria-controls={`${id}-more`} onClick={() => setOpen(!open)}>
+          <button ref={toggle} type="button" className="go" aria-controls={`${id}-more`} onClick={() => setOpen(!open)}>
             {open ? 'Close details' : 'Details'}
           </button>
         </div>
       </div>
-      <div className="watch-more" id={`${id}-more`} hidden={!open}>
+      <div className="watch-more" id={`${id}-more`} hidden={!open} tabIndex={0} role="region" aria-label={`${w.name} in detail`} data-lenis-prevent>
         <p>{s.body}</p>
         <dl>
           {s.specs.map(([k, v]) => (
@@ -54,7 +68,7 @@ export default function Watches() {
         <Scene id="floor" alt="" />
         <h2 id="watches-h">We make four watches.</h2>
         <p>
-          Each one is finished by hand for the way light falls on it: brushed where it should be quiet, polished where it should not. So we have laid each on stone, and left the sun to you.
+          Each one is finished by hand for the way light falls on it. Three are brushed on the broad surfaces and polished on the edges; the Marignolle is polished all over. We laid each on stone so that you can move the sun and see.
         </p>
       </header>
       <Watch id="codice" side="left" />

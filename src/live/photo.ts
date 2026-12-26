@@ -315,12 +315,25 @@ export class Photo {
     const begun = performance.now();
     let held = 0;
     let t = begun;
+    // a tab in the background is given no frames: that time says nothing about the machine
+    let away = 0;
+    let hid = document.hidden ? begun : 0;
+    const looked = () => {
+      if (document.hidden) hid = performance.now();
+      else if (hid) {
+        away += performance.now() - hid;
+        hid = 0;
+      }
+    };
+    document.addEventListener('visibilitychange', looked);
+    this.kit.push({ dispose: () => document.removeEventListener('visibilitychange', looked) });
     const uni = pass.mesh.material.uniforms;
     while (this.alive) {
       if (this.held) {
         await new Promise((r) => setTimeout(r, 200));
         held += performance.now() - t;
         t = performance.now();
+        away = 0;
         continue;
       }
       const side = Math.max(16, Math.round(Math.sqrt(area)));
@@ -362,7 +375,9 @@ export class Photo {
       o.progress(Math.min(0.99, p));
       await frame();
       const now = performance.now();
-      const ms = now - t;
+      const ms = now - t - away;
+      held += away;
+      away = 0;
       t = now;
       area = MathUtils.clamp(area * MathUtils.clamp(20 / Math.max(ms, 4), 0.6, 1.25), 24 * 24, W * H);
       // a machine that would need many minutes gets the other kind of picture

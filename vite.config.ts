@@ -15,7 +15,7 @@ const heroPreload = (): Plugin => ({
 
 export default defineConfig({
   plugins: [react(), heroPreload()],
-  build: { target: 'es2022', chunkSizeWarningLimit: 1300 },
+  build: { target: 'es2022', cssTarget: ['safari15', 'chrome107', 'firefox104'], chunkSizeWarningLimit: 1300 },
   server: { host: true, port: 5173 },
   preview: { host: true, port: 4173 },
 });

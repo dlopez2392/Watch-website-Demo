@@ -35,9 +35,9 @@ export interface StrapChoice extends Choice {
 const STEEL: CaseChoice = { id: 'acciaio', name: 'Steel', note: '316L, polished and brushed', price: 0, code: 'S', metal: 'steel' };
 const gold = (price: number): CaseChoice => ({ id: 'oro', name: 'Yellow gold', note: '18 ct, adds four weeks', price, weeks: 4, code: 'G', metal: 'gold' });
 
-const BLUED = (price: number): HandChoice => ({ id: 'azzurrate', name: 'Blued steel', note: 'Coloured by heat, not paint', price, code: 'B', metal: 'blued' });
-const POLISHED = (price: number): HandChoice => ({ id: 'lucidate', name: 'Polished steel', note: 'Mirror-polished by hand', price, code: 'P', metal: 'steel' });
-const GILT = (price: number): HandChoice => ({ id: 'oro', name: 'Gold', note: '18 ct, polished', price, code: 'G', metal: 'gold' });
+const BLUED = (price: number): HandChoice => ({ id: 'azzurrate', name: 'Blued steel', note: 'Coloured by heat, with markers to match', price, code: 'B', metal: 'blued' });
+const POLISHED = (price: number): HandChoice => ({ id: 'lucidate', name: 'Polished steel', note: 'Mirror-polished, with markers to match', price, code: 'P', metal: 'steel' });
+const GILT = (price: number): HandChoice => ({ id: 'oro', name: 'Gold', note: '18 ct, with markers to match', price, code: 'G', metal: 'gold' });
 
 export const CHOICES: Record<WatchId, { cases: CaseChoice[]; dials: DialChoice[]; hands: HandChoice[] }> = {
   codice: {
@@ -50,7 +50,7 @@ export const CHOICES: Record<WatchId, { cases: CaseChoice[]; dials: DialChoice[]
     hands: [BLUED(0), POLISHED(0), GILT(380)],
   },
   lungarno: {
-    cases: [gold(0)],
+    cases: [{ ...gold(0), note: '18 ct, polished' }],
     dials: [
       { id: 'avorio', name: 'Ivory lacquer', note: 'Eleven coats', price: 0, code: '1', dial: {} },
       { id: 'salmone', name: 'Salmon lacquer', note: 'Eleven coats', price: 900, weeks: 2, code: '2', dial: { base: '#dfb298', ring: '#dfb298', ink: '#2a1a13', accent: '#7a4a24' } },
@@ -106,28 +106,19 @@ export function defaults(id: WatchId): Config {
   return { id, metal: c.cases[0].id, dial: c.dials[0].id, hands: c.hands[0].id, strap: HOUSE_STRAP[id], engraving: '' };
 }
 
-/** Move to another watch, keeping whatever still applies. */
+/** What each watch was last set to, so that going to look at another loses nothing. */
+const kept: Partial<Record<WatchId, Config>> = {};
+/** Move to another watch: as it was left, or as it is pictured. The owner's letters go along. */
 export function switchTo(c: Config, id: WatchId): Config {
-  const d = defaults(id);
-  const k = CHOICES[id];
-  const keep = <T extends Choice>(list: T[], v: string, fallback: string) => (list.some((o) => o.id === v) ? v : fallback);
-  return {
-    id,
-    metal: keep(k.cases, c.metal, d.metal),
-    dial: d.dial,
-    hands: d.hands,
-    strap: c.strap === HOUSE_STRAP[c.id] ? d.strap : c.strap,
-    engraving: c.engraving,
-  };
+  kept[c.id] = c;
+  return { ...(kept[id] ?? defaults(id)), engraving: c.engraving };
 }
 
 /** Engravers cut letters, figures and a little punctuation, nothing else. */
-export const cleanEngraving = (s: string) =>
-  s
-    .toUpperCase()
-    .replace(/[^A-Z0-9ÀÈÉÌÒÙ .&'·\-/]/g, '')
-    .replace(/\s+/g, ' ')
-    .slice(0, ENGRAVING.max);
+const REFUSED = /[^A-Z0-9À-ÖØ-ÞŒ .&'·\-/]/g;
+const upper = (s: string) => s.normalize('NFC').replace(/[‘’ʼ]/g, "'").toUpperCase();
+export const cleanEngraving = (s: string) => upper(s).replace(REFUSED, '').replace(/\s+/g, ' ').slice(0, ENGRAVING.max);
+export const refusedLetters = (s: string) => [...new Set(upper(s).match(REFUSED) ?? [])];
 
 export interface Resolved {
   base: WatchSpec;
@@ -168,7 +159,7 @@ export function toSpec(r: Resolved): WatchSpec {
 }
 
 const basePrice = (s: WatchSpec) => Number(s.price.replace(/[^0-9]/g, ''));
-export const euro = (n: number) => `€ ${n.toLocaleString('en-GB')}`;
+export const euro = (n: number) => `€\u00a0${n.toLocaleString('en-GB')}`;
 
 export interface Bill {
   base: number;

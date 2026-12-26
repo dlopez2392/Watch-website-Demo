@@ -41,6 +41,10 @@ export function holdSun(t: number) {
   heldAt = performance.now();
   setSun(t);
 }
+/** Carried by the mouse across a picture. A light set by hand is left where it was put for a while. */
+export function pointSun(t: number) {
+  if (performance.now() - heldAt > 6000) setSun(t);
+}
 /** Moved by scrolling past a scene, where there is no mouse to carry it. */
 export function scrollSun(t: number) {
   if (performance.now() - heldAt > 6000) setSun(t);
@@ -63,7 +67,7 @@ export function sunHour(t: number): string {
   return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 }
 export function sunWords(t: number): string {
-  const where = t < 0.25 ? 'low, from the left' : t < 0.42 ? 'climbing, from the left' : t < 0.58 ? 'high' : t < 0.75 ? 'falling, to the right' : 'low, from the right';
+  const where = t < 0.25 ? 'low, from the left' : t < 0.42 ? 'climbing, from the left' : t < 0.58 ? 'high' : t < 0.75 ? 'falling, from the right' : 'low, from the right';
   return `${sunHour(t)}, ${where}`;
 }
 
@@ -75,6 +79,16 @@ export function setActive(id: string | null) {
   active = id;
   activeSubs.forEach((f) => f());
 }
+export const isActive = (id: string) => active === id;
 /** Let go of the light, unless another scene has already taken it. */
 export const clearActive = (id: string) => active === id && setActive(null);
 export const useActive = () => useSyncExternalStore((f) => (activeSubs.add(f), () => activeSubs.delete(f)), () => active, () => null);
+
+/** The slider in a scene that has the keyboard's attention, so that the sun on screen can show it. */
+let keyed = false;
+const keyedSubs = new Set<() => void>();
+export function setKeyed(v: boolean) {
+  keyed = v;
+  keyedSubs.forEach((f) => f());
+}
+export const useKeyed = () => useSyncExternalStore((f) => (keyedSubs.add(f), () => keyedSubs.delete(f)), () => keyed, () => false);
