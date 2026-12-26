@@ -220,7 +220,10 @@ p.atelier-tools { border-radius: 6px; padding: 0.8rem 1.1rem; }
 .worn figure { margin: 0; }
 .worn [data-shot='jaw'] { grid-column: 1 / span 5; }
 .worn [data-shot='wheel'] { grid-column: 6 / -1; align-self: end; margin-right: calc(-1 * var(--edge)); }
-.worn [data-shot='spray'] { grid-column: 1 / -1; margin-inline: calc(-1 * var(--edge)); }
+.worn [data-shot='step'] { grid-column: 1 / span 5; align-self: end; }
+.worn [data-shot='collar'] { grid-column: 7 / -1; }
+.worn [data-shot='rope'], .worn [data-shot='spray'] { grid-column: 1 / -1; margin-inline: calc(-1 * var(--edge)); }
+.worn [data-shot='rope'] img { max-height: 100svh; object-fit: cover; }
 .worn [data-shot='spray'] img { max-height: 100svh; object-fit: cover; object-position: 50% 42%; }
 .worn [data-shot='table'] { grid-column: 1 / span 7; align-self: start; margin-left: calc(-1 * var(--edge)); }
 .worn [data-shot='silk'] { grid-column: 8 / -1; margin-top: clamp(0rem, 14vh, 9rem); }
@@ -228,7 +231,7 @@ p.atelier-tools { border-radius: 6px; padding: 0.8rem 1.1rem; }
 .worn figcaption strong { margin-right: 0.5em; }
 .worn [data-shot='wheel'] figcaption { padding-right: var(--edge); }
 .worn [data-shot='table'] figcaption { padding-left: var(--edge); }
-.worn [data-shot='spray'] figcaption { padding-inline: var(--edge); }
+.worn [data-shot='rope'] figcaption, .worn [data-shot='spray'] figcaption { padding-inline: var(--edge); }
 
 /* ---------- narrow ---------- */
 @media (max-width: 900px) {
