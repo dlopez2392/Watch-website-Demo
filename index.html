@@ -3,27 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Valdarno · Manifattura Orologiera, Firenze</title>
-    <meta
-      name="description"
-      content="Valdarno, Manifattura Orologiera. Hand-wound watches drawn and built in Florence. The Codice 39, taken apart on the page. A fictional concept brand."
-    />
-    <meta name="theme-color" content="#ece0c8" />
-    <meta property="og:title" content="Valdarno · Manifattura Orologiera" />
-    <meta property="og:description" content="The Codice 39: a hand-wound watch, drawn before it is built." />
+    <title>Valdarno. Mechanical watches, Florence</title>
+    <meta name="description" content="Four mechanical watches on Tuscan stone, and the sun in your hand. Move the light, take the movement apart, configure your own. Valdarno is a fictional house." />
+    <meta name="theme-color" content="#2a2f30" />
+    <meta property="og:title" content="Valdarno. Mechanical watches, Florence" />
+    <meta property="og:description" content="Four mechanical watches on Tuscan stone, and the sun in your hand." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="/img/og.jpg" />
+    <meta property="og:url" content="https://valdarno-concept.vercel.app/" />
+    <meta property="og:image" content="https://valdarno-concept.vercel.app/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The name Valdarno cut into grey stone, with a steel watch on a tan strap lying below it in low sun." />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <!-- the paper the hero is drawn on: wanted before the stylesheet that asks for it has arrived -->
-    <link rel="preload" as="image" href="/img/hf/parchment.webp" fetchpriority="high" />
-    <link rel="preload" as="image" href="/img/parchment.webp" />
+    <!--hero-preload-->
   </head>
   <body>
     <div id="root"></div>
     <noscript>
-      <div style="padding: 4rem 2rem; font-family: Georgia, serif; color: #3a2a1c; background: #ece0c8">
-        <h1>Valdarno · Manifattura Orologiera</h1>
-        <p>This site draws its watches in the browser and needs JavaScript to do so.</p>
+      <div style="padding: 4rem 2rem; max-width: 40rem; font-family: sans-serif; color: #e9ecea; background: #2a2f30">
+        <h1>Valdarno</h1>
+        <p>Mechanical watches, made in Florence to be seen by daylight. The page needs JavaScript to move the light.</p>
+        <img src="/og.jpg" alt="The name Valdarno cut into grey stone, with a steel watch on a tan strap lying below it in low sun." style="width: 100%" />
       </div>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>

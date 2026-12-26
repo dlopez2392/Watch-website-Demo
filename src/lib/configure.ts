@@ -7,10 +7,9 @@ import { WATCHES, watchById, type DialSpec, type WatchId, type WatchSpec } from 
 
 export interface Choice {
   id: string;
-  /** the house name, in Italian */
-  it: string;
-  /** what it is, in English */
-  en: string;
+  name: string;
+  /** one short fact about it */
+  note: string;
   price: number;
   /** extra weeks at the bench */
   weeks?: number;
@@ -33,59 +32,59 @@ export interface StrapChoice extends Choice {
   cloth?: boolean;
 }
 
-const STEEL: CaseChoice = { id: 'acciaio', it: 'Acciaio', en: '316L steel, polished and satin', price: 0, code: 'S', metal: 'steel' };
-const gold = (price: number): CaseChoice => ({ id: 'oro', it: 'Oro giallo', en: '18 ct yellow gold, cast in Valenza', price, weeks: 4, code: 'G', metal: 'gold' });
+const STEEL: CaseChoice = { id: 'acciaio', name: 'Steel', note: '316L, polished and brushed', price: 0, code: 'S', metal: 'steel' };
+const gold = (price: number): CaseChoice => ({ id: 'oro', name: 'Yellow gold', note: '18 ct, adds four weeks', price, weeks: 4, code: 'G', metal: 'gold' });
 
-const BLUED = (price: number): HandChoice => ({ id: 'azzurrate', it: 'Azzurrate', en: 'Steel blued over a spirit flame', price, code: 'B', metal: 'blued' });
-const POLISHED = (price: number): HandChoice => ({ id: 'lucidate', it: 'Lucidate', en: 'Polished steel', price, code: 'P', metal: 'steel' });
-const GILT = (price: number): HandChoice => ({ id: 'oro', it: 'Oro', en: 'Polished yellow gold', price, code: 'G', metal: 'gold' });
+const BLUED = (price: number): HandChoice => ({ id: 'azzurrate', name: 'Blued steel', note: 'Coloured by heat, not paint', price, code: 'B', metal: 'blued' });
+const POLISHED = (price: number): HandChoice => ({ id: 'lucidate', name: 'Polished steel', note: 'Mirror-polished by hand', price, code: 'P', metal: 'steel' });
+const GILT = (price: number): HandChoice => ({ id: 'oro', name: 'Gold', note: '18 ct, polished', price, code: 'G', metal: 'gold' });
 
 export const CHOICES: Record<WatchId, { cases: CaseChoice[]; dials: DialChoice[]; hands: HandChoice[] }> = {
   codice: {
     cases: [STEEL, gold(9600)],
     dials: [
-      { id: 'avorio', it: 'Avorio', en: 'Ivory, ruled in sectors', price: 0, code: '1', dial: {} },
-      { id: 'pietra', it: 'Pietra serena', en: 'The grey of Florentine sandstone', price: 0, code: '2', dial: { base: '#b9bbb3', ring: '#a6a9a2', ink: '#20282c', accent: '#a3402a' } },
-      { id: 'notte', it: 'Notte', en: 'Midnight, printed in ivory', price: 450, weeks: 1, code: '3', dial: { base: '#18213f', ring: '#212c52', ink: '#e6dfcb', accent: '#d47a5c' } },
+      { id: 'avorio', name: 'Silver', note: 'Two-tone, ruled in sectors', price: 0, code: '1', dial: {} },
+      { id: 'pietra', name: 'Stone grey', note: 'The grey of Florentine sandstone', price: 0, code: '2', dial: { base: '#a9afae', ring: '#98a09f', ink: '#12171a', accent: '#8a1f16' } },
+      { id: 'notte', name: 'Midnight', note: 'Printed in ivory', price: 450, weeks: 1, code: '3', dial: { base: '#111a35', ring: '#1b2747', ink: '#e6e9e6', accent: '#e87a5e' } },
     ],
     hands: [BLUED(0), POLISHED(0), GILT(380)],
   },
   lungarno: {
     cases: [gold(0)],
     dials: [
-      { id: 'avorio', it: 'Lacca avorio', en: 'Ivory lacquer', price: 0, code: '1', dial: {} },
-      { id: 'salmone', it: 'Lacca salmone', en: 'Salmon lacquer, eleven coats', price: 900, weeks: 2, code: '2', dial: { base: '#e6bfa1', ring: '#e6bfa1', ink: '#3a2418', accent: '#8a5a2a' } },
-      { id: 'ardesia', it: 'Lacca ardesia', en: 'Slate lacquer, eleven coats', price: 900, weeks: 2, code: '3', dial: { base: '#3a3c40', ring: '#3a3c40', ink: '#efe6cf', accent: '#cdb07a' } },
+      { id: 'avorio', name: 'Ivory lacquer', note: 'Eleven coats', price: 0, code: '1', dial: {} },
+      { id: 'salmone', name: 'Salmon lacquer', note: 'Eleven coats', price: 900, weeks: 2, code: '2', dial: { base: '#dfb298', ring: '#dfb298', ink: '#2a1a13', accent: '#7a4a24' } },
+      { id: 'ardesia', name: 'Slate lacquer', note: 'Eleven coats', price: 900, weeks: 2, code: '3', dial: { base: '#33373a', ring: '#33373a', ink: '#eeeade', accent: '#cdb07a' } },
     ],
     hands: [GILT(0), BLUED(250)],
   },
   tirreno: {
     cases: [STEEL],
     dials: [
-      { id: 'notte', it: 'Notte', en: 'The sea an hour before light', price: 0, code: '1', dial: {} },
-      { id: 'nero', it: 'Nero', en: 'Black, with a black insert', price: 0, code: '2', dial: { base: '#101114', ring: '#1b1c21', insert: '#131418' } },
-      { id: 'verde', it: 'Verde Tirreno', en: 'Deep green, as off Capraia', price: 0, code: '3', dial: { base: '#0f2a28', ring: '#163d37', insert: '#123631' } },
+      { id: 'notte', name: 'Midnight', note: 'Printed in ivory', price: 0, code: '1', dial: {} },
+      { id: 'nero', name: 'Black', note: 'With a black bezel insert', price: 0, code: '2', dial: { base: '#0d0e10', ring: '#17181b', insert: '#0e0f12' } },
+      { id: 'verde', name: 'Deep green', note: 'With a green bezel insert', price: 0, code: '3', dial: { base: '#0a2521', ring: '#0f3a34', insert: '#0b2a26' } },
     ],
-    hands: [{ ...POLISHED(0), en: 'Polished steel, filled with lume' }],
+    hands: [{ ...POLISHED(0), note: 'Filled with lume, the only hands we fit to a diver' }],
   },
   doppiofuso: {
     cases: [STEEL, gold(10400)],
     dials: [
-      { id: 'ferrogallico', it: 'Ferrogallico', en: 'The brown-black of iron-gall ink', price: 0, code: '1', dial: {} },
-      { id: 'pergamena', it: 'Pergamena', en: 'Parchment, printed in sepia', price: 0, code: '2', dial: { base: '#e5d8ba', ring: '#dacba8', ink: '#2a2420', accent: '#a3402a', lume: '#3a2c22' } },
-      { id: 'oltrarno', it: 'Blu Oltrarno', en: 'Evening blue over the south bank', price: 450, weeks: 1, code: '3', dial: { base: '#1a2745', ring: '#22325a' } },
+      { id: 'ferrogallico', name: 'Ink brown', note: 'The brown-black of iron-gall ink', price: 0, code: '1', dial: {} },
+      { id: 'pergamena', name: 'Parchment', note: 'Printed in dark brown', price: 0, code: '2', dial: { base: '#e3dfd3', ring: '#dbd6c9', ink: '#1d1916', accent: '#a82e1e', lume: '#3a2c22' } },
+      { id: 'oltrarno', name: 'Evening blue', note: 'Printed in ivory', price: 450, weeks: 1, code: '3', dial: { base: '#121c36', ring: '#1a2747', accent: '#ea6a50' } },
     ],
     hands: [POLISHED(0), BLUED(250)],
   },
 };
 
 export const STRAPS: StrapChoice[] = [
-  { id: 'cognac', it: 'Vitello cognac', en: 'Cognac calf, Santa Croce', price: 0, code: 'C', color: '#84522f', stitch: '#d9c3a0' },
-  { id: 'seppia', it: 'Vitello seppia', en: 'Sepia calf, hand-burnished', price: 0, code: 'S', color: '#4a2f1e', stitch: '#8a6a4a' },
-  { id: 'castagna', it: 'Vitello castagna', en: 'Chestnut calf, saddle-stitched', price: 0, code: 'K', color: '#7d3423', stitch: '#b98a6a' },
-  { id: 'ardesia', it: 'Vitello ardesia', en: 'Slate calf, grey stitching', price: 0, code: 'A', color: '#3d4045', stitch: '#a9a39a' },
-  { id: 'vela-notte', it: 'Tela vela notte', en: 'Midnight sailcloth, Livorno', price: 0, code: 'N', color: '#141d38', stitch: '#141d38', cloth: true },
-  { id: 'vela-oliva', it: 'Tela vela oliva', en: 'Olive sailcloth, Livorno', price: 0, code: 'V', color: '#3b412f', stitch: '#3b412f', cloth: true },
+  { id: 'cognac', name: 'Cognac calf', note: 'Cream stitching', price: 0, code: 'C', color: '#84522f', stitch: '#d9c3a0' },
+  { id: 'seppia', name: 'Dark brown calf', note: 'Tonal stitching', price: 0, code: 'S', color: '#4a2f1e', stitch: '#8a6a4a' },
+  { id: 'castagna', name: 'Chestnut calf', note: 'Saddle-stitched', price: 0, code: 'K', color: '#7d3423', stitch: '#b98a6a' },
+  { id: 'ardesia', name: 'Slate calf', note: 'Grey stitching', price: 0, code: 'A', color: '#3d4045', stitch: '#a9a39a' },
+  { id: 'vela-notte', name: 'Midnight sailcloth', note: 'Leather lining', price: 0, code: 'N', color: '#141d38', stitch: '#141d38', cloth: true },
+  { id: 'vela-oliva', name: 'Olive sailcloth', note: 'Leather lining', price: 0, code: 'V', color: '#3b412f', stitch: '#3b412f', cloth: true },
 ];
 
 const HOUSE_STRAP: Record<WatchId, string> = { codice: 'cognac', lungarno: 'seppia', tirreno: 'vela-notte', doppiofuso: 'castagna' };
@@ -163,7 +162,7 @@ export function toSpec(r: Resolved): WatchSpec {
     handMetal: r.hands.metal,
     // the applied indexes are cut from the same metal as the hands
     applied: base.applied === 'none' ? 'none' : r.hands.metal,
-    strap: { color: r.strap.color, stitch: r.strap.stitch, label: r.strap.en, cloth: !!r.strap.cloth },
+    strap: { color: r.strap.color, stitch: r.strap.stitch, label: r.strap.name, cloth: !!r.strap.cloth },
     engraving: r.engraving || undefined,
   };
 }
@@ -184,10 +183,10 @@ export function bill(r: Resolved): Bill {
   const add = (what: string, o: Choice) => {
     if (o.price) lines.push({ what, price: o.price });
   };
-  add(`Case in ${r.metal.en.split(',')[0].toLowerCase()}`, r.metal);
-  add(`${r.dial.it} dial`, r.dial);
-  add(`Hands in ${r.hands.en.toLowerCase()}`, r.hands);
-  add(`${r.strap.it} strap`, r.strap);
+  add(`${r.metal.name} case`, r.metal);
+  add(`${r.dial.name} dial`, r.dial);
+  add(`${r.hands.name} hands`, r.hands);
+  add(r.strap.name, r.strap);
   if (r.engraving) lines.push({ what: 'Engraving by hand', price: ENGRAVING.price });
   const weeks = BASE_WEEKS + [r.metal, r.dial, r.hands, r.strap].reduce((a, o) => a + (o.weeks ?? 0), 0);
   return { base, lines, total: base + lines.reduce((a, l) => a + l.price, 0), weeks };

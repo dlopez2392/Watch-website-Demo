@@ -1,35 +1,32 @@
 {
   "name": "valdarno",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
-  "description": "Valdarno, Manifattura Orologiera. A fictional Florentine watch house: concept site.",
+  "description": "Valdarno, a fictional Florentine watch house: a concept site whose watches are modelled in full, path-traced, and live.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "assets:stills": "node scripts/render-stills.mjs",
-    "assets:generate": "node scripts/higgsfield.mjs images && node scripts/higgsfield.mjs videos && node scripts/optimize-media.mjs",
-    "assets:photos": "node scripts/hf-photo.mjs && node scripts/optimize-photos.mjs"
+    "art": "node pipeline/export.mjs",
+    "render": "bash pipeline/render_all.sh",
+    "encode": "python3 pipeline/encode.py"
   },
   "dependencies": {
-    "@fontsource-variable/jost": "^5.3.0",
-    "@fontsource/cormorant-garamond": "^5.3.0",
-    "@fontsource/cormorant-sc": "^5.3.0",
-    "@fontsource/italianno": "^5.3.0",
-    "@react-three/fiber": "^8.18.0",
-    "gsap": "^3.15.1",
+    "@fontsource-variable/ysabeau": "^6.0.0",
+    "@fontsource-variable/ysabeau-office": "^6.0.0",
     "lenis": "^1.3.27",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "three": "^0.170.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "three-gpu-pathtracer": "^0.0.31",
+    "three-mesh-bvh": "^0.10.1"
   },
   "devDependencies": {
-    "@types/react": "^18.3.31",
-    "@types/react-dom": "^18.3.7",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.170.0",
     "@vitejs/plugin-react": "^4.7.0",
-    "sharp": "^0.35.5",
     "typescript": "^7.0.2",
     "vite": "^6.4.6"
   }

@@ -281,9 +281,7 @@ export function trainBridgeSegs(): Seg[] {
   const a = onLine(-GAP, lobe, EDGE);
   const b = onLine(-GAP, BR, EDGE);
   const end = -128 * DEG;
-  const c = polar(BR, end);
   const cutIn = add(AX.balance, polar(BALANCE_CUT_R, -75 * DEG));
-  const cutOut = add(AX.balance, polar(BALANCE_CUT_R, 35 * DEG));
   const lobeIn = polar(lobe, 150 * DEG);
   return [
     { k: 'M', p: a },

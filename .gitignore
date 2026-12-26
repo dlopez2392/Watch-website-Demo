@@ -4,3 +4,7 @@ dist
 *.log
 .vercel
 scripts/.tmp
+pipeline/tex
+pipeline/data/*.glb
+pipeline/out
+__pycache__
