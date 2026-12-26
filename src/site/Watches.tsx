@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { WATCHES, type WatchId } from '../lib/watches';
+import { setSun } from '../lib/sun';
 import { SHEET } from './copy';
 import Scene from './Scene';
 
@@ -41,12 +42,16 @@ function Watch({ id, side }: { id: WatchId; side: 'left' | 'right' }) {
           <a className="btn" href="#atelier" onClick={configure(id)}>
             Configure
           </a>
-          <button ref={toggle} type="button" className="go" aria-controls={`${id}-more`} onClick={() => setOpen(!open)}>
+          <button ref={toggle} type="button" className="go" aria-controls={`${id}-more`} onClick={() => {
+              if (!open) setSun(0.34); // the button lies where the sun is low; read the details by daylight
+              setOpen(!open);
+            }}>
             {open ? 'Close details' : 'Details'}
           </button>
         </div>
       </div>
       <div className="watch-more" id={`${id}-more`} hidden={!open} tabIndex={0} role="region" aria-label={`${w.name} in detail`} data-lenis-prevent>
+        <p className="more-name">{w.name}</p>
         <p>{s.body}</p>
         <dl>
           {s.specs.map(([k, v]) => (

@@ -81,6 +81,7 @@
 .watch[data-open='true'] :is(h3, .watch-line, .watch-facts) { display: none; }
 .watch[data-open='true'] .watch-do { margin: 0; }
 .watch-more p { font-size: 1.25rem; line-height: 1.42; }
+.watch-more .more-name { font-size: 2.6rem; font-weight: 330; line-height: 1; letter-spacing: -0.018em; margin-bottom: 1.1rem; }
 .watch-more dl { margin-top: 2rem; display: grid; gap: 0.9rem; }
 .watch-more dt { color: var(--ink-2); }
 .watch-more dd { font-family: var(--figures); font-variant-numeric: lining-nums; }
@@ -148,13 +149,12 @@
 .atelier-stage picture img { object-position: 100% 50%; }
 .atelier-stage [data-watch='lungarno'] img, .atelier-stage [data-watch='doppiofuso'] img { object-position: 0% 50%; }
 .share { display: none; }
-@media (min-width: 901px) and (max-width: 1400px) { .atelier-tools { top: 5.4rem; bottom: auto; } }
 @media (min-width: 901px) and (max-height: 700px) { .atelier .panel { padding-top: 4rem; } }
 .atelier-stage canvas { opacity: 0; cursor: grab; touch-action: pan-y; outline-offset: -8px; transition: opacity 0.6s; }
 .atelier-stage canvas:active { cursor: grabbing; }
 .atelier-stage[data-ready='true'] canvas { opacity: 1; }
 .atelier h2 { font-size: clamp(2.4rem, 3.4vw, 3.6rem); margin-bottom: clamp(0.8rem, 2.4vh, 1.8rem); }
-.atelier-tools { position: absolute; left: var(--edge); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 1.2rem; max-width: 24rem; min-height: 48px; padding: 0 1.1rem; border-radius: 40px; background: rgb(16 21 20 / 0.64); backdrop-filter: blur(10px); }
+.atelier-tools { position: absolute; left: var(--edge); top: 5.4rem; display: flex; align-items: center; gap: 1.2rem; max-width: 26rem; min-height: 48px; padding: 0 1.1rem; border-radius: 40px; background: rgb(16 21 20 / 0.64); backdrop-filter: blur(10px); }
 p.atelier-tools { border-radius: 6px; padding: 0.8rem 1.1rem; }
 .panel { position: absolute; right: 0; top: 0; bottom: 0; width: 34%; min-width: 25rem; display: flex; flex-direction: column; padding: 5.4rem var(--edge) 1.6rem 2.2rem; background: rgb(16 21 20 / 0.74); backdrop-filter: blur(24px); }
 .tabs { display: flex; justify-content: space-between; gap: 0 0.8rem; }
