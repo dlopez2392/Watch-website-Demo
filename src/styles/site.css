@@ -212,6 +212,24 @@ p.atelier-tools { border-radius: 6px; padding: 0.8rem 1.1rem; }
 .foot p:not(.foot-name) { grid-column: span 5; color: var(--ink-2); font-size: 1rem; margin-top: 1.5rem; }
 .foot .go { grid-column: 11 / -1; justify-self: end; align-self: start; margin-top: 1rem; }
 
+/* ---------- worn ---------- */
+.worn { background: var(--marmo); color: var(--notte); padding-bottom: clamp(5rem, 14vh, 10rem); }
+.worn img { display: block; width: 100%; height: auto; }
+.worn-all img { max-height: 100svh; object-fit: cover; }
+.worn-grid { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 24px; row-gap: clamp(4rem, 12vh, 8rem); padding: clamp(4rem, 12vh, 8rem) var(--edge) 0; }
+.worn figure { margin: 0; }
+.worn [data-shot='jaw'] { grid-column: 1 / span 5; }
+.worn [data-shot='wheel'] { grid-column: 6 / -1; align-self: end; margin-right: calc(-1 * var(--edge)); }
+.worn [data-shot='spray'] { grid-column: 1 / -1; margin-inline: calc(-1 * var(--edge)); }
+.worn [data-shot='spray'] img { max-height: 100svh; object-fit: cover; object-position: 50% 42%; }
+.worn [data-shot='table'] { grid-column: 1 / span 7; align-self: start; margin-left: calc(-1 * var(--edge)); }
+.worn [data-shot='silk'] { grid-column: 8 / -1; margin-top: clamp(0rem, 14vh, 9rem); }
+.worn figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 1.5rem; margin-top: 0.7rem; font-size: 1.125rem; }
+.worn figcaption strong { margin-right: 0.5em; }
+.worn [data-shot='wheel'] figcaption { padding-right: var(--edge); }
+.worn [data-shot='table'] figcaption { padding-left: var(--edge); }
+.worn [data-shot='spray'] figcaption { padding-inline: var(--edge); }
+
 /* ---------- narrow ---------- */
 @media (max-width: 900px) {
   .nav nav { display: none; }
@@ -229,6 +247,10 @@ p.atelier-tools { border-radius: 6px; padding: 0.8rem 1.1rem; }
   body:has(#codice[data-open='true']) .sun[data-scene='codice'], body:has(#lungarno[data-open='true']) .sun[data-scene='lungarno'],
   body:has(#tirreno[data-open='true']) .sun[data-scene='tirreno'], body:has(#doppiofuso[data-open='true']) .sun[data-scene='doppiofuso'] { display: none; }
   .cut h3, .cut p { grid-column: 1 / -1; }
+  .worn figure[data-shot] { grid-column: 1 / -1; margin: 0 calc(-1 * var(--edge)); }
+  .worn figure[data-shot] figcaption { padding-inline: var(--edge); }
+  .worn-all img { max-height: none; }
+  .worn-grid { row-gap: 3rem; }
   .calibre-steps p { font-size: 1.125rem; margin-top: 0.7rem; }
   .drawings header, .drawing.is-train, .drawing.is-escapement { grid-column: 1 / -1; grid-row: auto; }
   .drawings { row-gap: 3rem; }

@@ -12,6 +12,7 @@ import Watches from './site/Watches';
 import Calibre from './site/Calibre';
 import Bench from './site/Bench';
 import Atelier from './site/Atelier';
+import Worn from './site/Worn';
 import Enquire from './site/Enquire';
 import Footer from './site/Footer';
 import SunControl from './site/SunControl';
@@ -73,6 +74,7 @@ export default function App() {
         <Watches />
         <Calibre />
         <Bench />
+        <Worn />
         <Atelier config={config} onChange={setConfig} />
         <Enquire config={config} />
       </main>

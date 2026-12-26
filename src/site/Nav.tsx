@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { scrollToId } from '../lib/motion';
 
-const LINKS: [string, string][] = [['watches', 'Watches'], ['calibre', 'Calibre'], ['bench', 'Finishing'], ['atelier', 'Configure'], ['enquire', 'Write to us']];
+const LINKS: [string, string][] = [['watches', 'Watches'], ['calibre', 'Calibre'], ['bench', 'Finishing'], ['worn', 'Worn'], ['atelier', 'Configure'], ['enquire', 'Write to us']];
 
 export default function Nav() {
   const [open, setOpen] = useState(false);
