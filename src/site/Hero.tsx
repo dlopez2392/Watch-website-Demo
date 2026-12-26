@@ -39,7 +39,7 @@ export default function Hero() {
         </h1>
         <p className="hero-hint">
           <span className="only-mouse">Move across the stone. You are holding the sun.</span>
-          <span className="only-touch">Drag the sun.</span>
+          <span className="only-touch">Scroll, and the sun moves.</span>
         </p>
         <a
           className="go"

@@ -43,7 +43,7 @@ Text: `--notte` on marble (>= 12:1), `--marmo` on dark. Secondary text must stil
 - The page is short: hero, four watches, calibre, bench, configurator, enquiry, footer. About 10-12 screens.
 - Full-bleed pictures with type set directly on the stone, in the picture's quiet area. No cards, no frames, no borders round images.
 - 12-column grid, 24px gutter, side margin clamp(20px, 4vw, 72px). Sharp corners; radius only on the sun control.
-- One persistent control: **the sun**. A small disc on an arc. Drag it, use arrow keys, or just move the pointer across a scene.
+- One persistent control: **the sun**. A small disc on an arc. Drag it, use arrow keys, or just move the pointer across a scene. Not on phones: there the scroll moves the sun and the control is left out.
   It drives the light in whichever scene is on screen (a frame sequence) and in the live 3D.
 - Motion: only light, the watches, and scroll-scrubbed sequences move. No reveal animations on text.
 - Reduced motion: scenes show their best single frame; the sun control still works because it is the visitor who moves it.

@@ -70,7 +70,7 @@ Fonts and libraries keep their own licences: see `public/licenses.txt`.
 
 ## Care taken
 
-- The sun is a slider: arrow keys, Home and End move it, and it announces the hour. On touch the light moves as you scroll and can be dragged.
+- The sun is a slider: arrow keys, Home and End move it, and it announces the hour. On a phone the light moves as you scroll, and the slider is left out so that nothing covers the words.
 - `prefers-reduced-motion`, or "Stop all motion" in the footer, leaves every picture complete and still.
 - Without WebGL the configurator shows the path-traced picture and every option still works.
 - Decoded frames are capped per scene and released when a scene is far away; with Save-Data only a quarter are fetched.

@@ -288,6 +288,16 @@ p.atelier-tools { border-radius: 6px; padding: 0.8rem 1.1rem; }
   .atelier-tools { top: auto; bottom: 10px; max-width: 40%; }
   .share { top: 0.8rem; right: calc(46% + 12px); }
 }
+/* on a phone the scroll carries the sun, so there is no control to stand in front of the words (a keyboard still brings it up) */
+@media (pointer: coarse) and (max-width: 900px), (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
+  .sun:not([data-keyed='true']) { display: none; }
+  .is-still .hero-hint { display: none; }
+}
+@media (pointer: coarse) and (max-width: 900px) and (orientation: portrait) {
+  .hero-copy, .watch-copy { bottom: max(2.4rem, calc(env(safe-area-inset-bottom) + 1.2rem)); }
+  .on-floor { padding-bottom: 3.5rem; }
+  .watch { min-height: 40rem; }
+}
 @media (max-width: 480px) and (max-height: 30rem) {
   .sun svg { width: 110px; height: auto; }
   .sun-hour { display: none; }
