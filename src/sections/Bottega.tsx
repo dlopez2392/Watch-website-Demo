@@ -124,7 +124,7 @@ export default function Bottega() {
       <div className="wrap bottega-body">
         <div className="bottega-intro">
           <p className="lede" data-reveal>
-            The workshop is in Via dei Serragli, in the Oltrarno, where Florence has kept its trades for six hundred years.
+            The workshop is in the Oltrarno, where Florence has kept its trades for six hundred years.
           </p>
           <div className="bottega-cols">
             <p className="body" data-reveal style={{ ['--i' as string]: 1 }}>
@@ -139,7 +139,7 @@ export default function Bottega() {
         <div className="bottega-gallery">
           <figure className="g-room" data-reveal>
             <Pic name="bottega-room" sizes="(max-width: 900px) 92vw, 62vw" alt="The workshop: a row of wooden watchmakers' benches with brass lamps under a tall window, terracotta floor, plaster walls." />
-            <figcaption className="label">Via dei Serragli · nine benches</figcaption>
+            <figcaption className="label">Oltrarno · nine benches</figcaption>
           </figure>
           <figure className="g-maker" data-reveal style={{ ['--i' as string]: 1 }}>
             <Pic name="bottega-watchmaker" sizes="(max-width: 900px) 60vw, 28vw" alt="A watchmaker at the bench, seen from behind the shoulder, hands at work under a brass lamp." />

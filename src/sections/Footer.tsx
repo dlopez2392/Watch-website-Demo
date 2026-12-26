@@ -18,9 +18,7 @@ export default function Footer() {
           <div>
             <p className="label">Manifattura Orologiera</p>
             <p className="footer-text">
-              Via dei Serragli 39r
-              <br />
-              50124 Firenze, Italia
+              Oltrarno, Firenze
             </p>
           </div>
           <nav aria-label="Footer">

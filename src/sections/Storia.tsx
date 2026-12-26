@@ -2,7 +2,7 @@ import { PlateProportion } from '../plates/plates';
 import { Pic } from './Media';
 
 const YEARS: [string, string, string, string][] = [
-  ['MCMXXVI', '1926', 'A bench in Via dei Serragli', 'Ottavio Bellandi, an instrument maker from Figline in the upper Valdarno, opens a workshop in Florence. He makes surveyors’ levels and keeps the clocks of the quarter running.'],
+  ['MCMXXVI', '1926', 'A bench in the Oltrarno', 'Ottavio Bellandi, an instrument maker from Figline in the upper Valdarno, opens a workshop in Florence. He makes surveyors’ levels and keeps the clocks of the quarter running.'],
   ['MCMLI', '1951', 'The first wristwatch', 'A hand-wound watch of thirty-five millimetres, made for the engineers rebuilding the bridges of the Arno. The order book calls it simply l’orologio.'],
   ['MCMLXVI', '1966', 'The water', 'On the fourth of November the Arno enters the workshop to a height of two metres. The tools are lost. The drawing notebooks, kept on the highest shelf, are not. The house has called them il Codice ever since.'],
   ['MCMLXXIV', '1974', 'Tirreno', 'A diver drawn for the pilots of the port of Livorno, tested in the roads off the Meloria light. Eight hundred are made.'],

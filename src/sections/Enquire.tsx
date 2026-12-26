@@ -104,9 +104,7 @@ export default function Enquire() {
         <div className="enquire-grid" id="enquire-grid">
           <address className="enquire-address" data-reveal>
             <span className="label">La Bottega</span>
-            Via dei Serragli 39r
-            <br />
-            50124 Firenze
+            Oltrarno, Firenze
             <br />
             <span className="hand">dal martedì al sabato, su appuntamento</span>
           </address>
@@ -117,7 +115,7 @@ export default function Enquire() {
               <li>Within two working days, the watchmaker who would build it writes back, by name.</li>
               <li>We settle the details together and measure your wrist: at the bench, or by post with a paper gauge.</li>
               <li>A deposit of a third reserves a bench. The rest is due when the watch is finished.</li>
-              <li>It is handed over in Via dei Serragli, or sent insured to your door, with its notebook page.</li>
+              <li>It is handed over in the Oltrarno, or sent insured to your door, with its notebook page.</li>
             </ol>
           </div>
 
